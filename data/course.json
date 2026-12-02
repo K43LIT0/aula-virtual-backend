@@ -1,0 +1,5488 @@
+{
+ "modules": {
+  "1": "Módulo 1 — Fundamentos y Laboratorio",
+  "2": "Módulo 2 — Reconocimiento y Escaneo",
+  "3": "Módulo 3 — Explotación",
+  "4": "Módulo 4 — Seguridad Web y Reporte"
+ },
+ "classes": [
+  {
+   "n": 1,
+   "titulo": "Introducción al Pentesting Ético",
+   "modulo": 1,
+   "objetivo": "Dejar listo el marco legal y la planificación de tu laboratorio antes de tocar cualquier herramienta: autorización, alcance (scope) y diagrama de red.",
+   "antes": [
+    "Haber visto el video de la Clase 1.",
+    "VMware Workstation o Player instalado en tu PC.",
+    "Un editor de texto o Word y una hoja en blanco (o papel) para el diagrama."
+   ],
+   "agenda": [
+    [
+     "0–5",
+     "Apertura y caso detonante: ¿cómo cayó un servidor mal configurado?"
+    ],
+    [
+     "5–17",
+     "Teoría: ético vs. malicioso, autorización, scope, fases PTES y NIST 800-115, tipos de caja"
+    ],
+    [
+     "17–47",
+     "Laboratorio de planificación (Pasos 1 a 4 de esta guía)"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: el Wi-Fi de la universidad"
+    ],
+    [
+     "52–60",
+     "Quiz de la clase y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Redacta tu autorización de laboratorio",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre un documento nuevo y escribe el título: AUTORIZACIÓN DE PRUEBAS DE SEGURIDAD — ENTORNO DE LABORATORIO."
+      },
+      {
+       "k": "a",
+       "t": "Copia la plantilla de abajo y complétala con tus datos reales (nombre, fecha)."
+      },
+      {
+       "k": "cmd",
+       "t": "AUTORIZACIÓN DE PRUEBAS DE SEGURIDAD — ENTORNO DE LABORATORIO\nResponsable: [tu nombre]\nActivos autorizados: VMs Kali, Metasploitable 2, DVWA, Juice Shop\nRed: Host-Only (VMnet aislada) — SIN acceso a Internet ni LAN\nAlcance: pruebas de reconocimiento, enumeración y explotación controlada\nFuera de alcance: cualquier equipo físico o red externa\nFecha: ____  Firma: ____"
+      },
+      {
+       "k": "a",
+       "t": "Firma el documento y fíjale la fecha de hoy. Guárdalo como Autorizacion_Lab_TuApellido.pdf."
+      },
+      {
+       "k": "ok",
+       "t": "Un documento de una página que declara que las máquinas son tuyas, que la red está aislada y qué queda fuera del alcance."
+      },
+      {
+       "k": "nota",
+       "t": "Este documento es tu hábito profesional: en un trabajo real, la firma debe ser de alguien con autoridad legal sobre los activos."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Dibuja el diagrama de tu laboratorio",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "En una hoja (o en draw.io / PowerPoint) dibuja un rectángulo grande y rotúlalo: Red Host-Only (VMnet1) — 192.168.56.0/24."
+      },
+      {
+       "k": "a",
+       "t": "Dentro del rectángulo dibuja 4 cajas: Kali Linux (atacante), Metasploitable 2 (víctima), DVWA (víctima web) y OWASP Juice Shop (víctima web)."
+      },
+      {
+       "k": "a",
+       "t": "Fuera del rectángulo dibuja tu PC (host) y la palabra INTERNET. Une el host con el rectángulo con una línea; no dibujes ninguna línea entre el rectángulo e Internet."
+      },
+      {
+       "k": "a",
+       "t": "Anota al lado de cada VM el rol: atacante o víctima."
+      },
+      {
+       "k": "ok",
+       "t": "Un diagrama donde queda claro que ninguna máquina vulnerable tiene salida a Internet ni a tu red doméstica."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Define y verifica el scope",
+     "min": 7,
+     "items": [
+      {
+       "k": "a",
+       "t": "Construye esta tabla en tu documento y complétala:"
+      },
+      {
+       "k": "cmd",
+       "t": "VM                | Rol        | Adaptador de red previsto | ¿En el scope?\nKali Linux        | Atacante   | Host-Only (VMnet1)        | Sí\nMetasploitable 2  | Víctima    | Host-Only (VMnet1)        | Sí\nDVWA              | Víctima    | Host-Only (VMnet1)        | Sí\nJuice Shop        | Víctima    | Host-Only (VMnet1)        | Sí\nTu PC / Wi-Fi     | —          | —                         | NO"
+      },
+      {
+       "k": "a",
+       "t": "Revisa la columna Adaptador: confirma que ninguna fila dice Bridged. Si alguna lo dijera, corrígela ahora."
+      },
+      {
+       "k": "a",
+       "t": "Añade una línea de «Regla de oro»: Solo ataco lo que está en esta tabla."
+      },
+      {
+       "k": "ok",
+       "t": "Tabla de scope sin ninguna máquina en Bridged."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Clasifica escenarios (ético / no ético)",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Para cada situación escribe É (ético) o N (no ético) y la razón en una línea: (a) Pruebas tu laboratorio con tu propio Kali. (b) Escaneas la red del café donde estás «para ver qué hay». (c) Una empresa te contrata y firma un alcance por escrito. (d) Un amigo te pide «probar» su Wi-Fi sin que lo sepa el dueño de la red. (e) Reportas una clave expuesta que encontraste en un repositorio público."
+      },
+      {
+       "k": "ok",
+       "t": "Respuestas esperadas: a = É, b = N, c = É, d = N, e = É (reportar, no usar). El criterio: ¿hay autorización formal y alcance definido?"
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Documento de autorización firmado (PDF).",
+    "Diagrama del laboratorio.",
+    "Tabla de scope completa y la clasificación de los 5 escenarios."
+   ],
+   "problemas": [
+    [
+     "No sé qué IPs poner todavía",
+     "Está bien: en la Clase 3 las verificarás. Por ahora basta el rango 192.168.56.0/24."
+    ],
+    [
+     "No tengo VMware instalado",
+     "Instálalo antes de la Clase 2 (Workstation Player es gratuito para uso personal)."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué elemento diferencia legalmente a un pentester de un atacante?",
+     "o": [
+      "Las herramientas que usa",
+      "La autorización formal por escrito",
+      "El sistema operativo",
+      "La velocidad del escaneo"
+     ],
+     "k": 1,
+     "e": "Las herramientas son las mismas; lo que cambia es la autorización y el alcance."
+    },
+    {
+     "q": "Verdadero o falso: el pentesting de caja blanca da MÁS información al auditor que el de caja negra.",
+     "o": [
+      "Verdadero",
+      "Falso"
+     ],
+     "k": 0,
+     "e": "En caja blanca se entrega información completa (código, diagramas, credenciales)."
+    },
+    {
+     "q": "¿Cuántas fases tiene el modelo NIST SP 800-115 que vimos?",
+     "o": [
+      "2",
+      "3",
+      "4",
+      "7"
+     ],
+     "k": 2,
+     "e": "Planificación, descubrimiento, ataque y reporte."
+    },
+    {
+     "q": "¿Qué modo de red garantiza el aislamiento del laboratorio?",
+     "o": [
+      "Bridged",
+      "NAT",
+      "Host-Only",
+      "Ninguno"
+     ],
+     "k": 2,
+     "e": "Host-Only conecta las VMs entre sí y con el host, sin salida a Internet."
+    },
+    {
+     "q": "¿Para qué sirve un snapshot?",
+     "o": [
+      "Para acelerar la VM",
+      "Para guardar el estado completo de una VM y poder volver a él",
+      "Para clonar Internet",
+      "Para cifrar el disco"
+     ],
+     "k": 1,
+     "e": "Es la «máquina del tiempo» del laboratorio."
+    },
+    {
+     "q": "¿Qué define el «scope» de una prueba?",
+     "o": [
+      "La duración del contrato",
+      "Qué IPs, dominios y sistemas están incluidos y cuáles excluidos",
+      "El precio",
+      "La herramienta a usar"
+     ],
+     "k": 1,
+     "e": "Es el alcance autorizado."
+    },
+    {
+     "q": "Un compañero te pide «probar» el Wi-Fi de la universidad sin permiso «solo para aprender». ¿Qué haces?",
+     "o": [
+      "Lo pruebo con cuidado",
+      "Rechazo y propongo replicar el escenario en el laboratorio o pedir autorización escrita",
+      "Lo pruebo de madrugada",
+      "Uso una VPN"
+     ],
+     "k": 1,
+     "e": "Sin autorización del propietario es un delito, aunque la intención sea aprender."
+    },
+    {
+     "q": "En PTES, ¿qué fase va PRIMERO?",
+     "o": [
+      "Explotación",
+      "Reporte",
+      "Interacciones previas (pre-engagement)",
+      "Post-explotación"
+     ],
+     "k": 2,
+     "e": "Es donde se acuerda el alcance."
+    },
+    {
+     "q": "¿Qué pentest simula a un atacante externo sin privilegios ni información previa?",
+     "o": [
+      "Caja blanca",
+      "Caja gris",
+      "Caja negra",
+      "Caja roja"
+     ],
+     "k": 2,
+     "e": "Es el más realista pero el menos profundo en tiempo limitado."
+    },
+    {
+     "q": "Encuentras una clave de API de una empresa en un repositorio público. Decisión correcta:",
+     "o": [
+      "Usarla para comprobar que funciona",
+      "Compartirla en el foro",
+      "Documentarla como hallazgo y reportarla sin usarla",
+      "Ignorarla"
+     ],
+     "k": 2,
+     "e": "El valor está en avisar para que roten la clave; usarla rompe las reglas de compromiso."
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "titulo": "Instalación y Configuración de Kali Linux",
+   "modulo": 1,
+   "objetivo": "Tener tu VM Kali Linux funcionando en VMware, con red Host-Only para trabajar, actualizada y con un snapshot limpio.",
+   "antes": [
+    "Video de la Clase 2 visto.",
+    "VMware instalado y 40 GB libres en disco.",
+    "Imagen de Kali para VMware descargada del sitio oficial (kali.org → Get Kali → Virtual Machines → VMware) y descomprimida."
+   ],
+   "agenda": [
+    [
+     "0–5",
+     "Apertura: repaso de la Clase 1 (scope y Host-Only)"
+    ],
+    [
+     "5–15",
+     "Teoría: qué es Kali, opciones de instalación, 3 modos de red, apt"
+    ],
+    [
+     "15–48",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "48–52",
+     "Caso de decisión: ¿Bridged para actualizar rápido?"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Importa la VM de Kali",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre VMware y elige File → Open. Selecciona el archivo .vmx de la carpeta de Kali que descomprimiste."
+      },
+      {
+       "k": "a",
+       "t": "Si VMware pregunta «I moved it / I copied it», elige I copied it."
+      },
+      {
+       "k": "a",
+       "t": "Antes de encenderla, abre Edit virtual machine settings y revisa: mínimo 2 procesadores, 4 GB de memoria RAM y 40 GB de disco."
+      },
+      {
+       "k": "ok",
+       "t": "La VM «Kali» aparece en la lista de VMware, apagada, con los recursos indicados."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Configura la red Host-Only",
+     "min": 7,
+     "items": [
+      {
+       "k": "a",
+       "t": "En VMware: Edit → Virtual Network Editor (si pide permisos, pulsa Change Settings)."
+      },
+      {
+       "k": "a",
+       "t": "Selecciona VMnet1 y comprueba que su tipo es Host-only. Si no existe, pulsa Add Network… → VMnet1 → tipo Host-only."
+      },
+      {
+       "k": "a",
+       "t": "Deja activado «Use local DHCP service to distribute IP addresses to VMs» y anota el rango (por ejemplo 192.168.56.0/24). Pulsa Apply → OK."
+      },
+      {
+       "k": "a",
+       "t": "En los ajustes de la VM Kali: Network Adapter → Custom: Specific virtual network → VMnet1 (Host-only). Acepta."
+      },
+      {
+       "k": "ok",
+       "t": "El adaptador de Kali queda en VMnet1 (Host-only), nunca en Bridged."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Primer arranque y cambio de contraseña",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Enciende la VM (Power on). Inicia sesión con usuario kali y contraseña kali."
+      },
+      {
+       "k": "a",
+       "t": "Abre una terminal (ícono de la barra superior o Ctrl+Alt+T) y cambia la contraseña por defecto:"
+      },
+      {
+       "k": "cmd",
+       "t": "passwd"
+      },
+      {
+       "k": "a",
+       "t": "Escribe la contraseña actual (kali) y luego la nueva dos veces. Guárdala en un lugar seguro."
+      },
+      {
+       "k": "a",
+       "t": "Comprueba tu IP Host-Only:"
+      },
+      {
+       "k": "cmd",
+       "t": "ip a"
+      },
+      {
+       "k": "ok",
+       "t": "La interfaz eth0 muestra una IP del rango Host-Only, por ejemplo 192.168.56.x."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Actualiza el sistema (solo aquí usas NAT)",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Apaga las demás VMs del laboratorio si las tuvieras encendidas (Metasploitable, etc.)."
+      },
+      {
+       "k": "a",
+       "t": "Con Kali encendida: VM → Settings → Network Adapter → NAT. Espera unos segundos."
+      },
+      {
+       "k": "a",
+       "t": "En la terminal comprueba que hay Internet:"
+      },
+      {
+       "k": "cmd",
+       "t": "ping -c 2 8.8.8.8"
+      },
+      {
+       "k": "a",
+       "t": "Actualiza lista de paquetes y software (puede tardar varios minutos):"
+      },
+      {
+       "k": "cmd",
+       "t": "sudo apt update && sudo apt -y upgrade"
+      },
+      {
+       "k": "a",
+       "t": "Cuando termine, VUELVE a poner el adaptador en Custom → VMnet1 (Host-only)."
+      },
+      {
+       "k": "a",
+       "t": "Verifica que ya no hay salida a Internet:"
+      },
+      {
+       "k": "cmd",
+       "t": "ping -c 2 8.8.8.8"
+      },
+      {
+       "k": "ok",
+       "t": "Después de volver a Host-only, el ping no recibe respuesta. Esto confirma que tu laboratorio está aislado de nuevo."
+      },
+      {
+       "k": "nota",
+       "t": "Regla: NAT solo para actualizar. Las máquinas vulnerables nunca se ponen en Bridged."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Snapshot de estado limpio",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Apaga Kali de forma ordenada (menú → Apagar) o déjala estable."
+      },
+      {
+       "k": "a",
+       "t": "En VMware: VM → Snapshot → Take Snapshot…"
+      },
+      {
+       "k": "a",
+       "t": "Nombre: Kali-base-limpia. Descripción: «Kali actualizada, Host-Only, contraseña cambiada». Pulsa Take Snapshot."
+      },
+      {
+       "k": "ok",
+       "t": "En VM → Snapshot → Snapshot Manager ves «Kali-base-limpia». Es tu «punto cero»: si algo se rompe, vuelves aquí."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de pantalla de ip a mostrando tu IP Host-Only.",
+    "Captura del ping a 8.8.8.8 fallando (aislamiento confirmado).",
+    "Captura del Snapshot Manager con «Kali-base-limpia»."
+   ],
+   "problemas": [
+    [
+     "La VM no arranca o pide convertir el disco",
+     "Revisa que la imagen se descomprimió completa; vuelve a descargarla si el .vmx falla."
+    ],
+    [
+     "No hay Internet en modo NAT",
+     "Edit → Virtual Network Editor → Restore Defaults, y verifica que VMnet8 (NAT) existe."
+    ],
+    [
+     "ip a no muestra IP 192.168.56.x",
+     "Revisa que el adaptador es VMnet1 Host-only y que el DHCP local está activado; reinicia la VM."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Quién mantiene Kali Linux?",
+     "o": [
+      "Canonical",
+      "Offensive Security",
+      "Red Hat",
+      "Microsoft"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Sobre qué distribución está basada Kali?",
+     "o": [
+      "Ubuntu",
+      "Arch",
+      "Debian",
+      "Fedora"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué modo de red usamos para trabajar en el laboratorio?",
+     "o": [
+      "Bridged",
+      "NAT",
+      "Host-Only",
+      "Ninguno"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué modo de red usamos SOLO para actualizar Kali?",
+     "o": [
+      "Bridged",
+      "NAT",
+      "Host-Only",
+      "LAN segment"
+     ],
+     "k": 1,
+     "e": "NAT da Internet sin exponer la red del laboratorio."
+    },
+    {
+     "q": "¿Qué comando refresca la lista de paquetes?",
+     "o": [
+      "apt upgrade",
+      "apt update",
+      "apt install",
+      "apt clean"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Y cuál instala las versiones nuevas?",
+     "o": [
+      "apt update",
+      "apt upgrade",
+      "apt search",
+      "apt show"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Modo de red en el que la VM aparece como un equipo más de tu red física real:",
+     "o": [
+      "NAT",
+      "Host-Only",
+      "Bridged",
+      "Ninguno"
+     ],
+     "k": 2,
+     "e": "Por eso nunca va con máquinas vulnerables."
+    },
+    {
+     "q": "Antes de actualizar con NAT conviene...",
+     "o": [
+      "Dejar Metasploitable encendida",
+      "Apagar las víctimas del laboratorio",
+      "Poner Bridged",
+      "Desactivar el firewall"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Credenciales por defecto de la imagen oficial de Kali y qué debes hacer con ellas:",
+     "o": [
+      "root/toor; dejarlas",
+      "kali/kali; cambiarlas",
+      "admin/admin; dejarlas",
+      "kali/kali; dejarlas"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Para qué sirve el snapshot «Kali-base-limpia»?",
+     "o": [
+      "Para ocupar más disco",
+      "Es el punto cero al que volver si algo se rompe",
+      "Para acelerar Kali",
+      "Para conectar a Internet"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "titulo": "Construcción del Laboratorio Vulnerable",
+   "modulo": 1,
+   "objetivo": "Desplegar Metasploitable 2, DVWA y Juice Shop en la misma red Host-Only que Kali, verificar la conectividad y dejar un snapshot inicial de cada una.",
+   "antes": [
+    "Kali lista (Clase 2) con snapshot «Kali-base-limpia».",
+    "Imágenes descargadas: Metasploitable 2 (.vmx), VM de DVWA y VM de Juice Shop del Manual Técnico de Laboratorio del curso."
+   ],
+   "agenda": [
+    [
+     "0–5",
+     "Apertura: caso del servidor mal configurado y por qué una sola red aislada"
+    ],
+    [
+     "5–15",
+     "Teoría: las 3 víctimas, direccionamiento Host-Only, snapshots"
+    ],
+    [
+     "15–48",
+     "Laboratorio: Pasos 1 a 5 (Labs 1.1, 1.2 y 1.3 del sílabo)"
+    ],
+    [
+     "48–52",
+     "Caso de decisión: Metasploitable en Bridged por error"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Confirma la red aislada (Lab 1.1)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Edit → Virtual Network Editor → selecciona VMnet1 y confirma que es Host-only."
+      },
+      {
+       "k": "a",
+       "t": "Abre los ajustes de cada VM (Kali, Metasploitable, DVWA, Juice Shop) y pon Network Adapter → Custom → VMnet1."
+      },
+      {
+       "k": "ok",
+       "t": "Las 4 VMs usan VMnet1. Ninguna usa Bridged ni NAT."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Importa y enciende Metasploitable 2 (Lab 1.2)",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "File → Open → selecciona el .vmx de Metasploitable 2. Si pregunta, elige I copied it."
+      },
+      {
+       "k": "a",
+       "t": "Enciéndela. Cuando aparezca el login, usa usuario msfadmin y contraseña msfadmin."
+      },
+      {
+       "k": "a",
+       "t": "Dentro de Metasploitable, averigua su IP:"
+      },
+      {
+       "k": "cmd",
+       "t": "ifconfig"
+      },
+      {
+       "k": "ok",
+       "t": "En eth0 aparece algo como inet addr:192.168.56.102. Anota esa IP: es tu objetivo principal durante el curso."
+      },
+      {
+       "k": "nota",
+       "t": "Tu IP puede ser distinta de 192.168.56.102. Usa siempre la tuya en los comandos."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Enciende DVWA y Juice Shop",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Importa y enciende las VMs de DVWA y de Juice Shop (mismo procedimiento, adaptador en VMnet1)."
+      },
+      {
+       "k": "a",
+       "t": "Anota la IP de cada una (en su consola, con ip a o ifconfig)."
+      },
+      {
+       "k": "a",
+       "t": "Completa tu tabla de direcciones:"
+      },
+      {
+       "k": "cmd",
+       "t": "VM                | IP Host-Only\nKali              | 192.168.56.___\nMetasploitable 2  | 192.168.56.___\nDVWA              | 192.168.56.___\nJuice Shop        | 192.168.56.___"
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Verifica la conectividad desde Kali",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Enciende Kali y abre una terminal. Comprueba tu IP:"
+      },
+      {
+       "k": "cmd",
+       "t": "ip a"
+      },
+      {
+       "k": "a",
+       "t": "Haz ping a cada víctima (cambia la IP por la tuya):"
+      },
+      {
+       "k": "cmd",
+       "t": "ping -c 4 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Repite el ping con la IP de DVWA y la de Juice Shop."
+      },
+      {
+       "k": "ok",
+       "t": "Cada ping muestra 4 paquetes transmitidos y 4 recibidos, 0% packet loss."
+      },
+      {
+       "k": "a",
+       "t": "Comprueba el aislamiento: desde Kali ejecuta ping -c 2 8.8.8.8."
+      },
+      {
+       "k": "ok",
+       "t": "No hay respuesta: la red no tiene salida a Internet. Si hubiera respuesta, revisa el adaptador de Kali."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Snapshot inicial de cada víctima (Lab 1.3)",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Con Metasploitable estable: VM → Snapshot → Take Snapshot… Nombre: metasploitable-inicial."
+      },
+      {
+       "k": "a",
+       "t": "Repite para DVWA (dvwa-inicial) y Juice Shop (juiceshop-inicial)."
+      },
+      {
+       "k": "a",
+       "t": "Abre Snapshot Manager en cada VM y verifica que existe."
+      },
+      {
+       "k": "ok",
+       "t": "Tres víctimas con su snapshot inicial. Regla práctica: snapshot antes de explotar, siempre."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Tabla de IPs completa.",
+    "Captura de los pings exitosos desde Kali a las 3 víctimas.",
+    "Captura del ping a 8.8.8.8 sin respuesta.",
+    "Capturas de los 3 snapshots."
+   ],
+   "problemas": [
+    [
+     "El ping a la víctima no responde",
+     "Verifica que ambas VMs están en VMnet1, que la víctima terminó de arrancar y que usas la IP correcta."
+    ],
+    [
+     "Metasploitable no muestra IP",
+     "Reinicia la VM; comprueba que el DHCP de VMnet1 está activo."
+    ],
+    [
+     "Ping a 8.8.8.8 SÍ responde",
+     "Kali está en NAT/Bridged: cámbiala a VMnet1 Host-only."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué VM víctima es un servidor Linux repleto de servicios vulnerables?",
+     "o": [
+      "DVWA",
+      "Metasploitable 2",
+      "Juice Shop",
+      "Kali"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué significa DVWA?",
+     "o": [
+      "Damn Vulnerable Web Application",
+      "Dynamic Virtual Web Access",
+      "Data Vault Web App",
+      "Digital Vulnerability Wizard"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Sobre qué tecnología corre OWASP Juice Shop?",
+     "o": [
+      "PHP",
+      "Node.js",
+      "Java Applet",
+      "Perl"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Credenciales por defecto de Metasploitable 2:",
+     "o": [
+      "root/root",
+      "msfadmin/msfadmin",
+      "kali/kali",
+      "admin/admin"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando muestra la IP dentro de Metasploitable?",
+     "o": [
+      "ipconfig",
+      "ifconfig",
+      "show ip",
+      "netstat -z"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Por qué todas las VMs van en la misma red Host-Only?",
+     "o": [
+      "Para tener Internet",
+      "Para verse entre sí sin exponerse a Internet ni a tu red real",
+      "Para ir más rápido",
+      "Para ahorrar RAM"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Si conectas Metasploitable en Bridged por error, el riesgo es que...",
+     "o": [
+      "Va más lenta",
+      "Cualquier dispositivo de la Wi-Fi local puede explotarla",
+      "Pierde el snapshot",
+      "Se apaga"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Rango típico de VMnet1 Host-Only en el curso:",
+     "o": [
+      "10.0.0.0/8",
+      "192.168.56.0/24",
+      "172.16.0.0/12",
+      "8.8.8.0/24"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuándo debes tomar un snapshot de una víctima?",
+     "o": [
+      "Después de destruirla",
+      "Antes de cualquier prueba que pueda dañarla",
+      "Nunca",
+      "Solo al final del curso"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Ping que envía exactamente 4 paquetes:",
+     "o": [
+      "ping 4",
+      "ping -c 4 IP",
+      "ping -n IP",
+      "ping --four IP"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "titulo": "Linux para Pentesters",
+   "modulo": 1,
+   "objetivo": "Moverte con soltura por la terminal de Kali, leer e interpretar permisos, administrar servicios y procesos, y consultar la red.",
+   "antes": [
+    "Kali encendida en Host-Only.",
+    "Ten a mano el Cheat Sheet de comandos Linux del curso."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: la terminal como herramienta central"
+    ],
+    [
+     "4–14",
+     "Teoría: navegación, usuarios y permisos, root/sudo, servicios, red"
+    ],
+    [
+     "14–47",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: backup.sh con permisos 777"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Calentamiento: navegación básica",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre una terminal en Kali y ejecuta, uno por uno:"
+      },
+      {
+       "k": "cmd",
+       "t": "pwd\nls -la\ncd /etc\nls\ncd ~"
+      },
+      {
+       "k": "ok",
+       "t": "pwd muestra el directorio actual; ls -la lista también archivos ocultos y permisos; cd ~ te devuelve a tu carpeta personal."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Permisos en acción (Lab 1)",
+     "min": 9,
+     "items": [
+      {
+       "k": "a",
+       "t": "Crea un script de prueba:"
+      },
+      {
+       "k": "cmd",
+       "t": "echo '#!/bin/bash' > hola.sh\necho 'echo \"Hola pentester\"' >> hola.sh"
+      },
+      {
+       "k": "a",
+       "t": "Mira sus permisos (todavía no puede ejecutarse):"
+      },
+      {
+       "k": "cmd",
+       "t": "ls -l hola.sh"
+      },
+      {
+       "k": "a",
+       "t": "Intenta ejecutarlo: ./hola.sh. Debe fallar con «Permission denied»."
+      },
+      {
+       "k": "a",
+       "t": "Agrégale permiso de ejecución y vuelve a ejecutarlo:"
+      },
+      {
+       "k": "cmd",
+       "t": "chmod +x hola.sh\nls -l hola.sh\n./hola.sh"
+      },
+      {
+       "k": "ok",
+       "t": "Ahora aparece una x en los permisos y el script imprime «Hola pentester»."
+      },
+      {
+       "k": "a",
+       "t": "Practica con números: chmod 755 hola.sh y luego chmod 700 hola.sh, mirando ls -l tras cada cambio."
+      },
+      {
+       "k": "nota",
+       "t": "Recuerda: r=4, w=2, x=1. rwxr-xr-x = 755; rwxr-xr-- = 754."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Interpreta permisos reales (Lab 2)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Compara dos archivos del sistema:"
+      },
+      {
+       "k": "cmd",
+       "t": "ls -la /etc/passwd /etc/shadow"
+      },
+      {
+       "k": "a",
+       "t": "Anota quién es propietario de cada uno y qué permisos tienen."
+      },
+      {
+       "k": "ok",
+       "t": "passwd es legible por todos; shadow solo por root, porque guarda los hashes de las contraseñas."
+      },
+      {
+       "k": "a",
+       "t": "Cambia el propietario de tu script (necesitas sudo) y observa:"
+      },
+      {
+       "k": "cmd",
+       "t": "sudo chown root:root hola.sh\nls -l hola.sh"
+      },
+      {
+       "k": "a",
+       "t": "Devuélvelo a tu usuario: sudo chown kali:kali hola.sh."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Servicios y red (Lab 3)",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Inicia el servicio SSH y comprueba que escucha en el puerto 22:"
+      },
+      {
+       "k": "cmd",
+       "t": "sudo systemctl start ssh\nss -tuln | grep 22\nip a"
+      },
+      {
+       "k": "ok",
+       "t": "ss muestra una línea LISTEN en el puerto 22. ip a confirma tu IP Host-Only."
+      },
+      {
+       "k": "a",
+       "t": "Revisa el estado del servicio: sudo systemctl status ssh (sal con q)."
+      },
+      {
+       "k": "a",
+       "t": "Deténlo cuando termines:"
+      },
+      {
+       "k": "cmd",
+       "t": "sudo systemctl stop ssh\nss -tuln | grep 22"
+      },
+      {
+       "k": "ok",
+       "t": "Ahora el puerto 22 ya no aparece en escucha."
+      },
+      {
+       "k": "a",
+       "t": "Mira la tabla de rutas: ip route."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Procesos (Lab 4)",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Lista procesos:"
+      },
+      {
+       "k": "cmd",
+       "t": "ps aux | head"
+      },
+      {
+       "k": "a",
+       "t": "Abre el monitor en vivo con top, observa qué proceso consume más CPU y sal con la tecla q."
+      },
+      {
+       "k": "a",
+       "t": "Abre un segundo proceso (por ejemplo sleep 300 &), localízalo con ps aux | grep sleep y termínalo con kill <PID>."
+      },
+      {
+       "k": "ok",
+       "t": "El proceso sleep desaparece de ps aux tras el kill."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Capturas de ls -l hola.sh antes y después de chmod +x.",
+    "Captura de ls -la /etc/passwd /etc/shadow con tu explicación de por qué difieren.",
+    "Captura de ss -tuln con el puerto 22 en escucha y luego sin él."
+   ],
+   "problemas": [
+    [
+     "«Permission denied» al ejecutar ./hola.sh",
+     "Falta el permiso de ejecución: chmod +x hola.sh."
+    ],
+    [
+     "sudo pide una contraseña",
+     "Es la contraseña de tu usuario kali (la que cambiaste en la Clase 2)."
+    ],
+    [
+     "systemctl start ssh falla",
+     "Ejecuta sudo apt update solo si tienes NAT; normalmente ssh ya está instalado en Kali."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué comando muestra el directorio actual?",
+     "o": [
+      "cd",
+      "pwd",
+      "ls",
+      "dir"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué número octal representa rwxr-xr-x?",
+     "o": [
+      "644",
+      "700",
+      "755",
+      "777"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando cambia el propietario de un archivo?",
+     "o": [
+      "chmod",
+      "chown",
+      "chgrp -x",
+      "passwd"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Quién es el superusuario en Linux?",
+     "o": [
+      "admin",
+      "kali",
+      "root",
+      "sudo"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando moderno reemplaza a ifconfig?",
+     "o": [
+      "netstat",
+      "ip a",
+      "route",
+      "arp -a"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Por qué /etc/shadow solo es legible por root?",
+     "o": [
+      "Es muy grande",
+      "Guarda los hashes de las contraseñas",
+      "Es un archivo temporal",
+      "Lo crea sudo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando lista los puertos TCP/UDP en escucha?",
+     "o": [
+      "ss -tuln",
+      "ps aux",
+      "top",
+      "kill -l"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "Un script que corre como root y tiene permisos 777 es...",
+     "o": [
+      "Seguro",
+      "Una vulnerabilidad de escalamiento de privilegios",
+      "Solo un problema de estilo",
+      "Necesario"
+     ],
+     "k": 1,
+     "e": "Cualquiera puede modificarlo y root ejecutará sus comandos."
+    },
+    {
+     "q": "¿Qué permisos le darías a ese script como corrección?",
+     "o": [
+      "777 y propietario kali",
+      "700 y propietario root",
+      "666",
+      "Ninguno"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando termina un proceso por su PID?",
+     "o": [
+      "stop",
+      "kill PID",
+      "ps PID",
+      "top PID"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "titulo": "Redes Aplicadas al Pentesting",
+   "modulo": 1,
+   "objetivo": "Relacionar los modelos OSI y TCP/IP con las herramientas, identificar puertos y servicios y entender el three-way handshake de TCP.",
+   "antes": [
+    "Kali y Metasploitable encendidas en Host-Only (Clase 3).",
+    "Wireshark disponible en Kali (viene instalado)."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: ¿en qué capa trabaja cada herramienta?"
+    ],
+    [
+     "4–16",
+     "Teoría: OSI, TCP/IP, IP-puertos-sockets, TCP vs UDP, handshake"
+    ],
+    [
+     "16–47",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: credenciales en texto plano"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Explora los puertos de tu propia Kali (Lab 1)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "En la terminal de Kali ejecuta:"
+      },
+      {
+       "k": "cmd",
+       "t": "ss -tuln"
+      },
+      {
+       "k": "a",
+       "t": "Identifica las columnas: protocolo (tcp/udp), dirección local:puerto y estado (LISTEN)."
+      },
+      {
+       "k": "a",
+       "t": "Responde en tu cuaderno: ¿qué puertos escucha tu Kali? ¿cuáles son «bien conocidos» (0–1023)?"
+      },
+      {
+       "k": "ok",
+       "t": "Es normal que una Kali recién iniciada tenga pocos o ningún servicio en escucha."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Capa 3 en acción: ICMP (Lab 2)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Haz ping a Metasploitable:"
+      },
+      {
+       "k": "cmd",
+       "t": "ping -c 2 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Anota el TTL y el tiempo de respuesta. Ping usa ICMP, que vive en la capa de red (OSI 3 / «internet» en TCP/IP)."
+      },
+      {
+       "k": "a",
+       "t": "Muestra tu tabla de rutas: ip route. ¿Por cuál interfaz sale el tráfico hacia 192.168.56.0/24?"
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Mapea puerto ↔ servicio (Lab 3)",
+     "min": 7,
+     "items": [
+      {
+       "k": "a",
+       "t": "Completa la tabla sin mirar el material, y luego corrige con él:"
+      },
+      {
+       "k": "cmd",
+       "t": "Puerto | Servicio | ¿Cifrado?\n21     | FTP      | No\n22     | SSH      | Sí\n23     | Telnet   | No\n25     | SMTP     | (depende)\n53     | DNS      | No (por defecto)\n80     | HTTP     | No\n443    | HTTPS    | Sí\n445    | SMB      | (depende de la versión)"
+      },
+      {
+       "k": "a",
+       "t": "Marca en rojo los puertos cuyo tráfico viaja sin cifrar: 21, 23 y 80 son candidatos a captura de credenciales en la próxima clase."
+      },
+      {
+       "k": "ok",
+       "t": "Debes poder decir de memoria qué servicio corre en 21, 22, 80 y 445."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Observa el three-way handshake en vivo",
+     "min": 9,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre Wireshark en Kali: menú de aplicaciones → Wireshark. Elige la interfaz eth0 (Host-Only) y pulsa la aleta azul para capturar."
+      },
+      {
+       "k": "a",
+       "t": "En la barra de filtros escribe tcp y presiona Enter."
+      },
+      {
+       "k": "a",
+       "t": "Abre una terminal y conéctate al servicio FTP de Metasploitable:"
+      },
+      {
+       "k": "cmd",
+       "t": "nc -v 192.168.56.102 21"
+      },
+      {
+       "k": "a",
+       "t": "Cuando aparezca el banner del servidor, cierra con Ctrl+C. Detén la captura en Wireshark (cuadrado rojo)."
+      },
+      {
+       "k": "a",
+       "t": "Busca los tres primeros paquetes entre tu IP y la de Metasploitable."
+      },
+      {
+       "k": "ok",
+       "t": "Debes ver [SYN] → [SYN, ACK] → [ACK]: ese es el three-way handshake. Tu Kali (cliente) envía SYN, el servidor responde SYN/ACK y tu Kali confirma con ACK."
+      },
+      {
+       "k": "a",
+       "t": "Anota en tu cuaderno los números de puerto origen (efímero, > 49152) y destino (21)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Une teoría y práctica",
+     "min": 3,
+     "items": [
+      {
+       "k": "a",
+       "t": "Escribe en 3 líneas por qué Nmap -sS se llama «escaneo sigiloso»: envía el SYN, analiza la respuesta y no completa el handshake."
+      },
+      {
+       "k": "nota",
+       "t": "Esto lo vas a usar en la Clase 8."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de Wireshark con el filtro tcp mostrando SYN, SYN/ACK y ACK.",
+    "Tabla puerto ↔ servicio completa.",
+    "Respuestas de los Pasos 1 y 2."
+   ],
+   "problemas": [
+    [
+     "Wireshark no muestra interfaces",
+     "Ejecútalo desde el menú de Kali (ya trae permisos) o con sudo wireshark."
+    ],
+    [
+     "No veo el handshake",
+     "Asegúrate de capturar en eth0 (Host-Only) y de iniciar la captura ANTES de ejecutar nc."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Cuántas capas tiene el modelo OSI?",
+     "o": [
+      "4",
+      "5",
+      "7",
+      "9"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿En qué capa OSI operan TCP y UDP?",
+     "o": [
+      "Red (3)",
+      "Transporte (4)",
+      "Sesión (5)",
+      "Aplicación (7)"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué protocolo es orientado a conexión?",
+     "o": [
+      "UDP",
+      "TCP",
+      "ICMP",
+      "ARP"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Orden correcto del three-way handshake:",
+     "o": [
+      "ACK, SYN, SYN/ACK",
+      "SYN, SYN/ACK, ACK",
+      "SYN, ACK, FIN",
+      "RST, SYN, ACK"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué puerto usa SSH?",
+     "o": [
+      "21",
+      "22",
+      "23",
+      "80"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Rango de puertos «bien conocidos»:",
+     "o": [
+      "0–1023",
+      "1024–49151",
+      "49152–65535",
+      "Todos"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál de estos servicios envía datos sin cifrar por defecto?",
+     "o": [
+      "SSH",
+      "HTTPS",
+      "FTP",
+      "SFTP"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "Un socket es...",
+     "o": [
+      "Solo la IP",
+      "Solo el puerto",
+      "La combinación IP:puerto",
+      "Un cable"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué capa OSI usa Nmap principalmente?",
+     "o": [
+      "1",
+      "2",
+      "3 y 4",
+      "7 únicamente"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "Si ves credenciales en texto plano en una captura, la mitigación es...",
+     "o": [
+      "Cambiar el color",
+      "Migrar a variantes cifradas (HTTPS, SFTP, SSH)",
+      "Apagar el switch",
+      "Usar UDP"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "titulo": "Análisis de Tráfico con Wireshark",
+   "modulo": 2,
+   "objetivo": "Capturar tráfico en tu red Host-Only, filtrarlo y demostrar cómo un protocolo sin cifrar (FTP/HTTP) expone credenciales.",
+   "antes": [
+    "Kali y Metasploitable encendidas en Host-Only; conoces la IP de Metasploitable.",
+    "Wireshark abierto o disponible en Kali.",
+    "Capturar tráfico solo está permitido en TU laboratorio."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: caso del atacante que solo escucha la red"
+    ],
+    [
+     "4–14",
+     "Teoría: sniffers, interfaz de Wireshark, filtros de captura vs. visualización, Follow TCP Stream"
+    ],
+    [
+     "14–46",
+     "Laboratorio: Pasos 1 a 6 (Lab 2.2 del sílabo)"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: credenciales de un panel capturadas en segundos"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Prepara Wireshark",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "En Kali abre Wireshark (menú de aplicaciones)."
+      },
+      {
+       "k": "a",
+       "t": "En la pantalla de inicio selecciona la interfaz eth0 (la Host-Only). Todavía no captures."
+      },
+      {
+       "k": "nota",
+       "t": "Reconoce los 3 paneles: lista de paquetes (arriba), detalle por capas (medio) y bytes en bruto (abajo)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Inicia la captura y genera tráfico FTP",
+     "min": 7,
+     "items": [
+      {
+       "k": "a",
+       "t": "Pulsa la aleta azul (Start capturing packets)."
+      },
+      {
+       "k": "a",
+       "t": "Abre una terminal y conéctate al FTP de Metasploitable:"
+      },
+      {
+       "k": "cmd",
+       "t": "ftp 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Cuando pida el usuario escribe msfadmin y como contraseña msfadmin. Debe aparecer «230 Login successful»."
+      },
+      {
+       "k": "a",
+       "t": "Ejecuta un par de comandos (ls, pwd) y sal con bye."
+      },
+      {
+       "k": "ok",
+       "t": "En Wireshark la lista de paquetes se llenó de tráfico. Si no, revisa que eligiste eth0."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Detén la captura y aplica el filtro",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Detén la captura con el cuadrado rojo."
+      },
+      {
+       "k": "a",
+       "t": "En la barra de filtros de visualización escribe y presiona Enter:"
+      },
+      {
+       "k": "cmd",
+       "t": "ftp"
+      },
+      {
+       "k": "a",
+       "t": "Prueba también estos filtros, uno a la vez, y observa qué cambia:"
+      },
+      {
+       "k": "cmd",
+       "t": "ip.addr == 192.168.56.102\ntcp.port == 21\nftp.request.command == \"PASS\""
+      },
+      {
+       "k": "ok",
+       "t": "Con el filtro ftp solo ves los paquetes del protocolo FTP."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Encuentra las credenciales",
+     "min": 7,
+     "items": [
+      {
+       "k": "a",
+       "t": "Con el filtro ftp activo, localiza los paquetes cuyo Info dice Request: USER msfadmin y Request: PASS msfadmin."
+      },
+      {
+       "k": "a",
+       "t": "Selecciona uno, clic derecho → Follow → TCP Stream."
+      },
+      {
+       "k": "a",
+       "t": "Lee la conversación completa en la ventana emergente."
+      },
+      {
+       "k": "ok",
+       "t": "Ves en texto legible: el banner, USER msfadmin, PASS msfadmin y la respuesta 230. Eso es una exposición de credenciales en tránsito."
+      },
+      {
+       "k": "a",
+       "t": "Cierra la ventana y quita el filtro."
+      },
+      {
+       "k": "nota",
+       "t": "En un informe real, las capturas se sanitizan: no pongas contraseñas completas en la evidencia."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Reto: compara con HTTP",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Inicia una nueva captura en eth0."
+      },
+      {
+       "k": "a",
+       "t": "En el navegador de Kali abre http://192.168.56.102/dvwa e inicia sesión con usuario admin y contraseña password."
+      },
+      {
+       "k": "a",
+       "t": "Detén la captura y aplica este filtro para ver los envíos de formularios:"
+      },
+      {
+       "k": "cmd",
+       "t": "http.request.method == \"POST\""
+      },
+      {
+       "k": "a",
+       "t": "Selecciona el paquete POST y expande Hypertext Transfer Protocol → Line-based text data (o usa Follow → HTTP Stream)."
+      },
+      {
+       "k": "ok",
+       "t": "Los campos username y password se ven en claro: HTTP tampoco cifra."
+      },
+      {
+       "k": "a",
+       "t": "Escribe en tu cuaderno qué verías si el mismo login fuera por HTTPS: solo tráfico cifrado, sin el contenido legible."
+      }
+     ]
+    },
+    {
+     "t": "Paso 6 — Guarda la evidencia",
+     "min": 3,
+     "items": [
+      {
+       "k": "a",
+       "t": "File → Save As… guarda tu captura como captura_ftp_TuApellido.pcapng."
+      },
+      {
+       "k": "a",
+       "t": "Redacta un hallazgo de 3 líneas: Qué viste · Riesgo (alto) · Recomendación (migrar a SFTP/HTTPS/SSH y segmentar la red)."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Archivo .pcapng de la captura FTP.",
+    "Captura de pantalla del Follow TCP Stream sin la contraseña completa (tapa parte de ella).",
+    "Hallazgo redactado (3 líneas) y respuesta del reto HTTP."
+   ],
+   "problemas": [
+    [
+     "El filtro se pone en rojo",
+     "Revisa la sintaxis: ftp, tcp.port == 21 (dos signos igual)."
+    ],
+    [
+     "No aparece tráfico FTP",
+     "Inicia la captura ANTES de conectar con ftp y confirma la IP de Metasploitable."
+    ],
+    [
+     "DVWA no carga",
+     "Comprueba conectividad con ping y que usas la IP y ruta /dvwa de tu Metasploitable."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué es un sniffer?",
+     "o": [
+      "Un antivirus",
+      "Una herramienta que captura y descompone el tráfico de red",
+      "Un tipo de malware",
+      "Un router"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es el analizador de paquetes estándar?",
+     "o": [
+      "Nmap",
+      "Wireshark",
+      "Gobuster",
+      "Burp"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué filtro muestra solo tráfico FTP?",
+     "o": [
+      "ftp",
+      "port=ftp",
+      "show ftp",
+      "tcp.ftp"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué filtro aísla una IP?",
+     "o": [
+      "ip.addr == 192.168.56.102",
+      "ip == 192",
+      "host:192",
+      "ip.only 192.168.56.102"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué función reconstruye una conversación TCP?",
+     "o": [
+      "Export Objects",
+      "Follow → TCP Stream",
+      "Statistics",
+      "Decode As"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Los filtros de captura (BPF) se aplican...",
+     "o": [
+      "Después de capturar",
+      "Antes de capturar",
+      "Solo en HTTP",
+      "Nunca"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Una contraseña viajando por HTTP se ve...",
+     "o": [
+      "Cifrada",
+      "En texto plano",
+      "Imposible de ver",
+      "Como hash"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "El hallazgo al capturar credenciales en un protocolo sin cifrado es de severidad...",
+     "o": [
+      "Informativa",
+      "Baja",
+      "Alta",
+      "Ninguna"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué recomendarías para FTP?",
+     "o": [
+      "Nada",
+      "Migrar a SFTP/FTPS y segmentar la red",
+      "Cambiar el puerto a 2121",
+      "Usar UDP"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Capturar tráfico de una red ajena sin autorización es...",
+     "o": [
+      "Legal si es rápido",
+      "Ilegal",
+      "Un ejercicio educativo permitido",
+      "Recomendado"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "titulo": "OSINT y Reconocimiento Pasivo",
+   "modulo": 2,
+   "objetivo": "Recolectar información pública de un dominio sin tocar su infraestructura y organizarla en una ficha de perfil del objetivo.",
+   "antes": [
+    "Kali con acceso a Internet SOLO durante esta clase (modo NAT, ver Paso 1).",
+    "Dominio de práctica: example.com (reservado por IANA para pruebas) o el de tu propia organización si tienes autorización.",
+    "Navegador abierto."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: pasivo vs. activo, qué es OSINT"
+    ],
+    [
+     "4–14",
+     "Teoría: whois, DNS, dorks, metadatos, herramientas, ética"
+    ],
+    [
+     "14–47",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: clave de API en un repositorio público"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Habilita Internet temporalmente",
+     "min": 3,
+     "items": [
+      {
+       "k": "a",
+       "t": "Apaga las víctimas del laboratorio (no las necesitas hoy)."
+      },
+      {
+       "k": "a",
+       "t": "En Kali: VM → Settings → Network Adapter → NAT."
+      },
+      {
+       "k": "a",
+       "t": "Comprueba Internet con ping -c 2 example.com."
+      },
+      {
+       "k": "nota",
+       "t": "Al terminar la clase vuelve el adaptador a Host-only (VMnet1)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Whois y DNS (Lab 1)",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Consulta los datos de registro del dominio:"
+      },
+      {
+       "k": "cmd",
+       "t": "whois example.com"
+      },
+      {
+       "k": "a",
+       "t": "Anota: registrador, fechas de creación/expiración y servidores DNS."
+      },
+      {
+       "k": "a",
+       "t": "Consulta los registros DNS:"
+      },
+      {
+       "k": "cmd",
+       "t": "dig example.com A\ndig example.com MX\ndig example.com NS\ndig example.com TXT"
+      },
+      {
+       "k": "ok",
+       "t": "A = IP del sitio; MX = servidores de correo; NS = servidores de nombres; TXT = textos (SPF, verificaciones)."
+      },
+      {
+       "k": "a",
+       "t": "Repite con nslookup example.com y compara la salida."
+      },
+      {
+       "k": "nota",
+       "t": "Si example.com devuelve poca información (es un dominio de pruebas), usa el dominio de tu organización con autorización por escrito."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Google Dorking (Lab 2)",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "En tu navegador, busca (sustituyendo por un dominio autorizado):"
+      },
+      {
+       "k": "cmd",
+       "t": "site:example.com\nsite:example.com filetype:pdf\nintitle:\"index of\" site:example.com"
+      },
+      {
+       "k": "a",
+       "t": "Anota qué páginas, documentos o directorios expuestos aparecen. Si no aparece nada, no pasa nada: documenta que se buscó."
+      },
+      {
+       "k": "nota",
+       "t": "Solo observas información pública. No accedas a nada que requiera credenciales ni descargues datos personales."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Herramienta opcional: theHarvester",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Si tu instructor lo indica y el dominio es autorizado, ejecuta:"
+      },
+      {
+       "k": "cmd",
+       "t": "theHarvester -d example.com -b crtsh"
+      },
+      {
+       "k": "a",
+       "t": "Anota subdominios o correos encontrados. Las fuentes (-b) disponibles varían según la versión; consulta theHarvester -h."
+      },
+      {
+       "k": "nota",
+       "t": "Es opcional: depende de la versión instalada y de la conectividad."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Construye el perfil del objetivo (Lab 3)",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Llena esta ficha con lo que recolectaste:"
+      },
+      {
+       "k": "cmd",
+       "t": "Dominio:            \nIPs (registros A):   \nServidores de correo (MX):\nServidores DNS (NS):  \nSubdominios:         \nCorreos/personas públicas:\nTecnologías detectadas:\nFuentes consultadas:  "
+      },
+      {
+       "k": "a",
+       "t": "Revisa que cada dato tenga su fuente anotada (la necesitarás para el informe)."
+      },
+      {
+       "k": "ok",
+       "t": "Una ficha completa que alimentará la fase activa (Nmap, Clase 8)."
+      },
+      {
+       "k": "a",
+       "t": "Al terminar, VUELVE el adaptador de Kali a Host-only."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Ficha de perfil del objetivo completa con fuentes.",
+    "Capturas de whois y dig MX.",
+    "Lista de 3 hallazgos pasivos (o constancia de que no hubo)."
+   ],
+   "problemas": [
+    [
+     "whois no devuelve datos",
+     "Algunos dominios ocultan datos por privacidad; anótalo y sigue con DNS."
+    ],
+    [
+     "dig: command not found",
+     "Instala con sudo apt install dnsutils (con NAT activo)."
+    ],
+    [
+     "Sin Internet",
+     "Revisa que el adaptador esté en NAT y que Metasploitable esté apagada."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué significa OSINT?",
+     "o": [
+      "Open Source Intelligence",
+      "Operating System Internal Test",
+      "Online Secure Integration",
+      "Open Server Interface"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿El reconocimiento pasivo toca la infraestructura del objetivo?",
+     "o": [
+      "Sí, siempre",
+      "No",
+      "Solo con Nmap",
+      "Solo con ping"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando consulta datos de registro de un dominio?",
+     "o": [
+      "dig",
+      "whois",
+      "ping",
+      "traceroute"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué registro DNS indica los servidores de correo?",
+     "o": [
+      "A",
+      "NS",
+      "MX",
+      "TXT"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué operador de Google limita la búsqueda a un dominio?",
+     "o": [
+      "inurl:",
+      "site:",
+      "filetype:",
+      "cache:"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué operador busca tipos de documento?",
+     "o": [
+      "site:",
+      "filetype:",
+      "intitle:",
+      "link:"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué registro DNS lista los servidores de nombres?",
+     "o": [
+      "MX",
+      "NS",
+      "A",
+      "PTR"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Encuentras una clave de API expuesta de tu objetivo. Haces...",
+     "o": [
+      "La pruebo",
+      "La documento y la reporto, sin usarla",
+      "La publico",
+      "La vendo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "El OSINT en sí es...",
+     "o": [
+      "Ilegal siempre",
+      "Legal (información pública), pero dentro del scope",
+      "Solo para gobiernos",
+      "Obsoleto"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Por qué se empieza por lo pasivo?",
+     "o": [
+      "Es más rápido",
+      "Máxima información con mínimo riesgo de detección",
+      "Es obligatorio por ley",
+      "No requiere Internet"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "titulo": "Nmap Profesional",
+   "modulo": 2,
+   "objetivo": "Descubrir hosts, escanear puertos, detectar versiones y sistemas operativos y ejecutar scripts NSE contra Metasploitable para construir una tabla de hallazgos.",
+   "antes": [
+    "Kali y Metasploitable encendidas en Host-Only; conoces la IP de Metasploitable.",
+    "Clase 5 repasada (handshake y estados de puerto)."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: la superficie de ataque"
+    ],
+    [
+     "4–14",
+     "Teoría: host discovery, estados de puerto, tipos de escaneo, versión/SO, NSE"
+    ],
+    [
+     "14–47",
+     "Laboratorio: Pasos 1 a 6 (Lab 2.1 del sílabo)"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: el firewall que bloquea ICMP"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Descubre los hosts vivos",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "En la terminal de Kali ejecuta:"
+      },
+      {
+       "k": "cmd",
+       "t": "nmap -sn 192.168.56.0/24"
+      },
+      {
+       "k": "ok",
+       "t": "Aparecen tu red: la IP de Metasploitable, DVWA/Juice Shop (si están encendidas) y el host. -sn solo descubre, no escanea puertos."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Escaneo completo de la víctima",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Lanza un escaneo SYN de todos los puertos con versiones y guarda el resultado:"
+      },
+      {
+       "k": "cmd",
+       "t": "sudo nmap -sS -sV -p- -T4 -oN metasploitable_scan.txt 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Mientras corre, repasa la tabla de opciones: -sS (SYN), -sV (versiones), -p- (los 65535 puertos), -T4 (velocidad) y -oN (guardar)."
+      },
+      {
+       "k": "ok",
+       "t": "Al terminar ves decenas de puertos open (21, 22, 23, 25, 80, 139, 445, 3306, entre otros) con su servicio y versión. Puede tardar varios minutos."
+      },
+      {
+       "k": "nota",
+       "t": "Estados: open (escucha), closed (responde RST), filtered (un firewall lo oculta)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Interpreta la salida",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre el archivo guardado: cat metasploitable_scan.txt."
+      },
+      {
+       "k": "a",
+       "t": "Elige 5 puertos y anota para cada uno: puerto · servicio · versión."
+      },
+      {
+       "k": "a",
+       "t": "Identifica el puerto 445 (Samba) y anota su versión exacta."
+      },
+      {
+       "k": "ok",
+       "t": "Reto resuelto: en el Módulo 3 explotarás una vulnerabilidad de Samba (usermap_script)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Detección de SO y escaneo agresivo",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ejecuta, uno por uno:"
+      },
+      {
+       "k": "cmd",
+       "t": "sudo nmap -O 192.168.56.102\nnmap -A 192.168.56.102"
+      },
+      {
+       "k": "ok",
+       "t": "Nmap estima el sistema operativo (Linux) y -A suma versiones, scripts y traceroute."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Scripts NSE de vulnerabilidades",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ejecuta la categoría de scripts vuln:"
+      },
+      {
+       "k": "cmd",
+       "t": "nmap --script vuln 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Prueba también dos scripts concretos:"
+      },
+      {
+       "k": "cmd",
+       "t": "nmap --script smb-enum-shares 192.168.56.102\nnmap -sV --script=banner 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Anota las vulnerabilidades o CVEs que mencione la salida."
+      },
+      {
+       "k": "nota",
+       "t": "Estos scripts son más ruidosos: úsalos solo en tu laboratorio o con autorización."
+      }
+     ]
+    },
+    {
+     "t": "Paso 6 — Tabla de hallazgos preliminar",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Construye la tabla con lo que encontraste:"
+      },
+      {
+       "k": "cmd",
+       "t": "Puerto | Servicio | Versión | Posible vulnerabilidad\n21     | ftp      | ...     | ...\n22     | ssh      | ...     | ...\n80     | http     | ...     | ...\n445    | samba    | ...     | usermap_script (Módulo 3)"
+      },
+      {
+       "k": "ok",
+       "t": "Una tabla de al menos 5 filas. La ampliarás en la Clase 9."
+      },
+      {
+       "k": "a",
+       "t": "Reto del caso de decisión: si un firewall bloquea ping, ¿qué agregarías? Respuesta a verificar: -Pn."
+      },
+      {
+       "k": "cmd",
+       "t": "sudo nmap -Pn -sS 192.168.56.102"
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Archivo metasploitable_scan.txt.",
+    "Tabla de hallazgos preliminar (mínimo 5 servicios).",
+    "Captura de la salida de nmap --script vuln."
+   ],
+   "problemas": [
+    [
+     "El escaneo -p- tarda mucho",
+     "Es normal; -T4 ayuda. Puedes limitar con -p 1-1000 para pruebas rápidas."
+    ],
+    [
+     "«Host seems down»",
+     "Usa -Pn: puede que ICMP esté bloqueado."
+    ],
+    [
+     "Permission denied con -sS",
+     "Los escaneos SYN requieren sudo."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué significa Nmap?",
+     "o": [
+      "Network Mapper",
+      "New Mapper",
+      "Node Manager",
+      "Net Monitor"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué opción hace solo descubrimiento de hosts?",
+     "o": [
+      "-sS",
+      "-sn",
+      "-sV",
+      "-O"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Estados de puerto principales de Nmap:",
+     "o": [
+      "open, closed, filtered",
+      "up, down, idle",
+      "on, off, hold",
+      "live, dead"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué hace -sS?",
+     "o": [
+      "Escaneo UDP",
+      "Escaneo SYN sin completar el handshake",
+      "Detecta SO",
+      "Guarda archivo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué opción detecta versiones de servicio?",
+     "o": [
+      "-sV",
+      "-O",
+      "-A",
+      "-Pn"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué opción escanea los 65535 puertos?",
+     "o": [
+      "-p 1-100",
+      "-p-",
+      "-F",
+      "-top"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué opción guarda la salida en texto normal?",
+     "o": [
+      "-oX",
+      "-oN",
+      "-v",
+      "-T4"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Si ICMP está bloqueado y Nmap dice «host down», agregas...",
+     "o": [
+      "-sn",
+      "-Pn",
+      "-sU",
+      "-O"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "El motor de scripts de Nmap se llama...",
+     "o": [
+      "NSE",
+      "NSA",
+      "NES",
+      "SNE"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Por qué es importante la versión exacta de un servicio?",
+     "o": [
+      "Por estética",
+      "Porque se cruza con CVEs conocidos",
+      "Porque acelera el escaneo",
+      "No importa"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "titulo": "Enumeración de Servicios",
+   "modulo": 2,
+   "objetivo": "Interrogar los servicios SMB, FTP y SSH de Metasploitable para extraer banners, usuarios y recursos compartidos y consolidarlos en tu tabla de hallazgos.",
+   "antes": [
+    "Tabla de hallazgos de la Clase 8.",
+    "Kali y Metasploitable encendidas en Host-Only."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: de «qué puertos» a «qué hay dentro»"
+    ],
+    [
+     "4–14",
+     "Teoría: escaneo vs. enumeración, banners, SMB, FTP, SSH"
+    ],
+    [
+     "14–47",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: share SMB con escritura para todos"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Lee los banners (la primera pista)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Conéctate a FTP y SSH con netcat para leer su presentación:"
+      },
+      {
+       "k": "cmd",
+       "t": "nc 192.168.56.102 21\nnc 192.168.56.102 22"
+      },
+      {
+       "k": "a",
+       "t": "Anota el software y la versión que cada servicio anuncia (por ejemplo vsftpd u OpenSSH). Sal con Ctrl+C."
+      },
+      {
+       "k": "ok",
+       "t": "Cada servicio responde con una línea que revela producto y versión."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Enumera SMB (puertos 139/445) (Lab 1)",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ejecuta la enumeración completa y guarda el resultado:"
+      },
+      {
+       "k": "cmd",
+       "t": "enum4linux -a 192.168.56.102 | tee enum_smb.txt"
+      },
+      {
+       "k": "a",
+       "t": "Revisa en el archivo: lista de usuarios, recursos compartidos (shares), políticas de contraseñas y grupo de trabajo."
+      },
+      {
+       "k": "a",
+       "t": "Lista los shares con smbclient (sin contraseña):"
+      },
+      {
+       "k": "cmd",
+       "t": "smbclient -L //192.168.56.102/ -N"
+      },
+      {
+       "k": "ok",
+       "t": "Ves los shares disponibles (por ejemplo tmp, opt, IPC$). Anota cuáles aceptan acceso anónimo."
+      },
+      {
+       "k": "nota",
+       "t": "Alternativas: smbmap -H IP y scripts NSE smb-enum-*."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Enumera FTP (Lab 2)",
+     "min": 7,
+     "items": [
+      {
+       "k": "a",
+       "t": "Lee el banner y prueba el acceso anónimo:"
+      },
+      {
+       "k": "cmd",
+       "t": "nc 192.168.56.102 21\nftp 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "En el prompt de usuario escribe anonymous y cualquier contraseña. Anota si permite o niega el acceso."
+      },
+      {
+       "k": "a",
+       "t": "Si entras, ejecuta ls y bye. Registra el resultado."
+      },
+      {
+       "k": "ok",
+       "t": "Debes poder afirmar: «FTP permite / no permite acceso anónimo y su versión es X»."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Enumera SSH (Lab 3)",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "Obtén la versión del servidor:"
+      },
+      {
+       "k": "cmd",
+       "t": "nc 192.168.56.102 22"
+      },
+      {
+       "k": "a",
+       "t": "Anota la versión de OpenSSH: es la base para buscar CVEs."
+      },
+      {
+       "k": "nota",
+       "t": "La fuerza bruta de credenciales se ve en el Módulo 3."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Consolida tu tabla (Lab 4)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Amplía la tabla de la Clase 8 con lo enumerado:"
+      },
+      {
+       "k": "cmd",
+       "t": "Servicio | Puerto | Versión | Configuración débil | Prioridad\nFTP      | 21     | ...     | ¿anonymous?         | \nSSH      | 22     | ...     | ...                 | \nSMB      | 445    | ...     | shares/usuarios     | "
+      },
+      {
+       "k": "a",
+       "t": "Marca con ★ los servicios con configuración débil o versión antigua: serán tus candidatos a explotación en el Módulo 3."
+      },
+      {
+       "k": "ok",
+       "t": "Tabla con prioridad asignada a cada servicio."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Archivo enum_smb.txt.",
+    "Tabla de hallazgos consolidada con prioridades.",
+    "Lista de usuarios y shares encontrados."
+   ],
+   "problemas": [
+    [
+     "enum4linux: command not found",
+     "Debe venir en Kali; con NAT: sudo apt install enum4linux."
+    ],
+    [
+     "nc se queda esperando",
+     "Normal tras mostrar el banner: cierra con Ctrl+C."
+    ],
+    [
+     "smbclient pide contraseña",
+     "Con -N omites la contraseña; si insiste, pulsa Enter."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "Diferencia entre escaneo y enumeración:",
+     "o": [
+      "Ninguna",
+      "Escaneo descubre hosts/puertos; enumeración interroga a cada servicio para extraer detalle",
+      "Enumeración es más rápida",
+      "El escaneo ataca"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué puertos usa SMB?",
+     "o": [
+      "21 y 22",
+      "139 y 445",
+      "80 y 443",
+      "25 y 110"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué herramienta automatiza la enumeración SMB?",
+     "o": [
+      "enum4linux",
+      "gobuster",
+      "whois",
+      "john"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es un banner?",
+     "o": [
+      "Un anuncio",
+      "El mensaje con el que un servicio se presenta y revela software/versión",
+      "Un archivo de log",
+      "Un firewall"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando lista shares SMB sin contraseña?",
+     "o": [
+      "smbclient -L //IP/ -N",
+      "ls //IP",
+      "net use",
+      "smbwipe"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué usuario se prueba para comprobar FTP anónimo?",
+     "o": [
+      "root",
+      "anonymous",
+      "guest123",
+      "ftp-admin"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando lee el banner de SSH?",
+     "o": [
+      "nc IP 22",
+      "ping IP",
+      "ls IP",
+      "ssh -z"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "Un share SMB con escritura para «todos» es...",
+     "o": [
+      "Normal",
+      "Un hallazgo de severidad alta",
+      "Informativo",
+      "Solo estético"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué corrección recomendarías?",
+     "o": [
+      "Ninguna",
+      "Restringir permisos y deshabilitar acceso anónimo",
+      "Cambiar el nombre del share",
+      "Apagar el monitor"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Para qué sirve la tabla de hallazgos?",
+     "o": [
+      "Decorar el informe",
+      "Priorizar objetivos para la explotación",
+      "Sustituir a Nmap",
+      "Borrar rastros"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "titulo": "Reconocimiento Web",
+   "modulo": 2,
+   "objetivo": "Identificar tecnologías y descubrir rutas ocultas de una aplicación web con whatweb, curl y Gobuster, y cerrar el Módulo 2 con el mapa de la aplicación.",
+   "antes": [
+    "Kali y Metasploitable (con DVWA en /dvwa) encendidas en Host-Only.",
+    "Wordlist disponible: /usr/share/wordlists/dirb/common.txt."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: de los servicios a la aplicación web"
+    ],
+    [
+     "4–14",
+     "Teoría: fuzzing de directorios, códigos HTTP, Gobuster, identificación de tecnologías"
+    ],
+    [
+     "14–46",
+     "Laboratorio: Pasos 1 a 5 (Lab 2.3 del sílabo)"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: /backup/ con config.php.bak expuesto"
+    ],
+    [
+     "52–60",
+     "Quiz de la clase y evaluación formativa del Módulo 2"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Identifica las tecnologías",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ejecuta whatweb contra el servidor web de la víctima:"
+      },
+      {
+       "k": "cmd",
+       "t": "whatweb http://192.168.56.102/"
+      },
+      {
+       "k": "a",
+       "t": "Anota servidor web, lenguaje (por ejemplo PHP) y versiones que detecte."
+      },
+      {
+       "k": "a",
+       "t": "Mira las cabeceras HTTP:"
+      },
+      {
+       "k": "cmd",
+       "t": "curl -I http://192.168.56.102/"
+      },
+      {
+       "k": "ok",
+       "t": "Las cabeceras Server y X-Powered-By revelan tecnologías."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Revisa pistas públicas",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "Consulta robots.txt:"
+      },
+      {
+       "k": "cmd",
+       "t": "curl -s http://192.168.56.102/robots.txt"
+      },
+      {
+       "k": "a",
+       "t": "Anota las rutas «Disallow»: a veces señalan zonas sensibles."
+      },
+      {
+       "k": "nota",
+       "t": "Si el archivo no existe, verás un 404: documenta que no hay robots.txt."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Fuzzing de directorios con Gobuster (Lab 2.3)",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ejecuta Gobuster con la wordlist común y prueba extensiones; guarda la salida:"
+      },
+      {
+       "k": "cmd",
+       "t": "gobuster dir -u http://192.168.56.102/ \\\n  -w /usr/share/wordlists/dirb/common.txt \\\n  -x php,txt,bak -o gobuster_dvwa.txt"
+      },
+      {
+       "k": "a",
+       "t": "Cuando termine, repite apuntando a la aplicación DVWA:"
+      },
+      {
+       "k": "cmd",
+       "t": "gobuster dir -u http://192.168.56.102/dvwa -w /usr/share/wordlists/dirb/common.txt"
+      },
+      {
+       "k": "ok",
+       "t": "Se listan rutas con su código: 200 (existe), 301/302 (redirección), 403 (existe pero sin acceso)."
+      },
+      {
+       "k": "nota",
+       "t": "Un 403 en /admin confirma que el panel existe aunque aún no puedas entrar."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Analiza y construye el mapa de la aplicación",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre gobuster_dvwa.txt y anota todas las rutas 200, 301 y 403."
+      },
+      {
+       "k": "a",
+       "t": "Construye el mapa:"
+      },
+      {
+       "k": "cmd",
+       "t": "Ruta | Código | ¿Qué es? | ¿Riesgo?\n/dvwa/login.php | 200 | formulario de login | objetivo del Módulo 4\n/... | ... | ... | ..."
+      },
+      {
+       "k": "a",
+       "t": "Abre en el navegador las rutas 200 y confirma qué contienen."
+      },
+      {
+       "k": "a",
+       "t": "Reto: localiza el formulario de login de DVWA y anótalo: es el objetivo que atacarás con Burp Suite (inyección SQL) en el Módulo 4."
+      },
+      {
+       "k": "ok",
+       "t": "Mapa con al menos 8 rutas y el login de DVWA identificado."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Hallazgo y cierre del Módulo 2",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Si Gobuster halló algún archivo .bak, .old o backup, redáctalo como hallazgo crítico: Qué · Riesgo (credenciales en texto plano) · Recomendación (eliminarlo, bloquear .bak y rotar credenciales)."
+      },
+      {
+       "k": "a",
+       "t": "Revisa tu carpeta del Módulo 2: tabla de hallazgos (Clases 8–9), captura de Wireshark (Clase 6), ficha OSINT (Clase 7) y mapa web (hoy)."
+      },
+      {
+       "k": "ok",
+       "t": "Todo el material del Módulo 2 listo para la evaluación formativa."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Archivo gobuster_dvwa.txt.",
+    "Mapa de la aplicación con códigos HTTP.",
+    "Carpeta consolidada del Módulo 2."
+   ],
+   "problemas": [
+    [
+     "Gobuster: wordlist no encontrada",
+     "Verifica la ruta con ls /usr/share/wordlists/dirb/."
+    ],
+    [
+     "Todo responde 200",
+     "Puede haber una respuesta comodín: ejecuta con --wildcard o filtra códigos; consulta gobuster dir -h."
+    ],
+    [
+     "Conexión rechazada",
+     "Comprueba con ping y que el servicio web de Metasploitable está activo."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué código HTTP indica que un recurso existe?",
+     "o": [
+      "200",
+      "403",
+      "404",
+      "500"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué código sugiere «existe pero sin acceso»?",
+     "o": [
+      "200",
+      "301",
+      "403",
+      "404"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué herramienta usamos para fuzzing de directorios?",
+     "o": [
+      "enum4linux",
+      "Gobuster",
+      "Wireshark",
+      "whois"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué opción de Gobuster define la wordlist?",
+     "o": [
+      "-u",
+      "-w",
+      "-x",
+      "-o"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué opción de Gobuster define las extensiones a probar?",
+     "o": [
+      "-w",
+      "-x",
+      "-u",
+      "-t"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Estados de puerto principales en Nmap:",
+     "o": [
+      "open, closed, filtered",
+      "200, 301, 403",
+      "up, down",
+      "tcp, udp"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando muestra solo las cabeceras HTTP?",
+     "o": [
+      "curl -I URL",
+      "curl -s URL",
+      "whatweb -I",
+      "ping URL"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Por qué es crítico un config.php.bak expuesto?",
+     "o": [
+      "Ocupa espacio",
+      "Puede contener credenciales de base de datos en texto plano",
+      "Es lento",
+      "Es ilegal tenerlo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué archivo suele indicar rutas que no quieren indexarse?",
+     "o": [
+      "robots.txt",
+      "index.html",
+      "passwd",
+      "hosts"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué herramienta del Módulo 4 interceptará las solicitudes al login que descubriste?",
+     "o": [
+      "Burp Suite",
+      "Nmap",
+      "enum4linux",
+      "Gobuster"
+     ],
+     "k": 0,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "titulo": "Gestión y Análisis de Vulnerabilidades",
+   "modulo": 3,
+   "objetivo": "Cruzar los servicios y versiones enumerados en el Módulo 2 con bases públicas de vulnerabilidades, y priorizar tu tabla de hallazgos por severidad real.",
+   "antes": [
+    "Tabla de hallazgos consolidada (Clases 8–9) con los servicios y versiones de Metasploitable.",
+    "Kali con conexión a Internet SOLO para esta consulta (modo NAT, ver Paso 1).",
+    "Acceso a un navegador."
+   ],
+   "agenda": [
+    [
+     "0–5",
+     "Apertura: caso detonante — de la lista de servicios al riesgo real"
+    ],
+    [
+     "5–16",
+     "Teoría: qué es una vulnerabilidad, ciclo de vida, CVE, CVSS, falsos positivos"
+    ],
+    [
+     "16–47",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: 40 «críticas» reportadas por un escáner"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Habilita Internet temporalmente",
+     "min": 3,
+     "items": [
+      {
+       "k": "a",
+       "t": "Apaga las víctimas del laboratorio (no las necesitas para esta consulta)."
+      },
+      {
+       "k": "a",
+       "t": "En Kali: VM → Settings → Network Adapter → NAT."
+      },
+      {
+       "k": "nota",
+       "t": "Al terminar la clase, vuelve el adaptador a Host-only (VMnet1)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Consulta el catálogo CVE de tus servicios",
+     "min": 15,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre tu tabla de hallazgos de las Clases 8–9. Elige 3 servicios con su versión exacta (por ejemplo vsftpd, OpenSSH, Samba)."
+      },
+      {
+       "k": "a",
+       "t": "Para cada uno, busca en tu navegador: nombre del servicio + versión + CVE (por ejemplo «vsftpd 2.3.4 CVE»)."
+      },
+      {
+       "k": "a",
+       "t": "Abre el resultado de la base de datos pública de vulnerabilidades (NVD) o del catálogo CVE y anota: identificador CVE, descripción breve y puntuación CVSS."
+      },
+      {
+       "k": "ok",
+       "t": "Para cada servicio tienes: ¿tiene CVE conocido? ¿Cuál es su puntuación (0–10)? ¿Qué rango (baja/media/alta/crítica)?"
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Clasifica por severidad",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Amplía tu tabla de hallazgos con 2 columnas nuevas:"
+      },
+      {
+       "k": "cmd",
+       "t": "Servicio | Versión | CVE encontrado | Puntuación CVSS | Severidad | ¿Candidato a explotación?\nvsftpd   | ...     | ...            | ...             | ...       | \nSSH      | ...     | ...            | ...             | ...       | \nSamba    | ...     | ...            | ...             | ...       | "
+      },
+      {
+       "k": "a",
+       "t": "Marca con ★ los 2 o 3 servicios de mayor severidad: serán tus candidatos para la Clase 13."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Vuelve al aislamiento",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "En Kali: VM → Settings → Network Adapter → Custom → VMnet1 (Host-only)."
+      },
+      {
+       "k": "a",
+       "t": "Verifica el aislamiento: ping -c 2 8.8.8.8 no debe responder."
+      },
+      {
+       "k": "ok",
+       "t": "Laboratorio aislado de nuevo y tabla de hallazgos priorizada por riesgo real."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Tabla de hallazgos con columnas CVE, CVSS y severidad.",
+    "Los 2-3 servicios marcados como candidatos a explotación, con su justificación."
+   ],
+   "problemas": [
+    [
+     "No encuentro CVE para una versión",
+     "Es normal en versiones muy antiguas o personalizadas; anota «sin CVE público encontrado» y sigue."
+    ],
+    [
+     "La puntuación CVSS no aparece clara",
+     "Usa el valor «Base Score» de la ficha pública del CVE."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué es una vulnerabilidad?",
+     "o": [
+      "Un virus",
+      "Una debilidad en software, configuración o diseño que un atacante podría aprovechar",
+      "Un firewall",
+      "Un tipo de backup"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué cataloga un CVE?",
+     "o": [
+      "El tráfico de red",
+      "Un identificador único y público para cada vulnerabilidad conocida",
+      "Las contraseñas de un sistema",
+      "Los logs de un servidor"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué mide CVSS?",
+     "o": [
+      "La velocidad del escaneo",
+      "La severidad de una vulnerabilidad (0 a 10)",
+      "El número de puertos abiertos",
+      "El tamaño del disco"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿De dónde sale la versión que cruzamos con bases de vulnerabilidades?",
+     "o": [
+      "De un sorteo",
+      "De la enumeración (Nmap/enum4linux) del Módulo 2",
+      "Del fabricante por correo",
+      "De Wireshark"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué generan los escáneres automáticos de vulnerabilidades?",
+     "o": [
+      "Solo certezas",
+      "También falsos positivos: el criterio del analista valida",
+      "Nunca errores",
+      "Solo informes en PDF"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Rangos habituales de severidad en CVSS:",
+     "o": [
+      "Sí/No",
+      "Baja, media, alta, crítica",
+      "Verde, amarillo, rojo",
+      "1, 2, 3"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué representa el ciclo de vida de una vulnerabilidad?",
+     "o": [
+      "Descubrimiento → divulgación → parche → identificador público",
+      "Solo el ataque",
+      "Solo el parche",
+      "No tiene fases"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "Un escáner reporta 40 «críticas». ¿Qué haces primero?",
+     "o": [
+      "Explotarlas todas de inmediato",
+      "Validarlas manualmente y priorizar por riesgo real dentro del alcance",
+      "Ignorarlas",
+      "Reiniciar el servidor"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es el valor defensivo de este análisis?",
+     "o": [
+      "Ninguno",
+      "Ayuda al equipo de defensa a saber qué parchear primero",
+      "Solo sirve para atacar",
+      "Reemplaza al firewall"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué información enumerada es la «llave» para buscar fallas conocidas?",
+     "o": [
+      "El nombre del administrador",
+      "La versión exacta del servicio",
+      "El color del logo",
+      "El idioma del sistema"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "titulo": "Introducción a Metasploit Framework",
+   "modulo": 3,
+   "objetivo": "Manejar msfconsole: buscar un módulo para un servicio de tu laboratorio, revisar sus opciones y configurarlo (sin ejecutarlo todavía).",
+   "antes": [
+    "Kali y Metasploitable encendidas en Host-Only.",
+    "Tabla de hallazgos priorizada de la Clase 11, con tus servicios ★."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: de analizar a validar con una herramienta estructurada"
+    ],
+    [
+     "4–14",
+     "Teoría: qué es Metasploit, exploits/payloads/auxiliares, flujo de msfconsole, sesión"
+    ],
+    [
+     "14–47",
+     "Laboratorio: Pasos 1 a 4 (configurar, sin ejecutar)"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: varios módulos para el mismo servicio"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Snapshot antes de tocar Metasploit",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "Con Metasploitable estable y encendida: VM → Snapshot → Take Snapshot…"
+      },
+      {
+       "k": "a",
+       "t": "Nombre: pre-explotacion."
+      },
+      {
+       "k": "ok",
+       "t": "Snapshot «pre-explotacion» visible en el Snapshot Manager. Nunca se ejecuta un módulo sin este paso."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Abre msfconsole y busca un módulo",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "En Kali abre una terminal y lanza la consola (puede tardar en cargar):"
+      },
+      {
+       "k": "cmd",
+       "t": "msfconsole"
+      },
+      {
+       "k": "a",
+       "t": "Busca un módulo relacionado con uno de tus servicios ★ de la Clase 11 (ejemplo con Samba):"
+      },
+      {
+       "k": "cmd",
+       "t": "search type:exploit name:samba"
+      },
+      {
+       "k": "a",
+       "t": "Repite la búsqueda con el nombre de otro de tus servicios candidatos."
+      },
+      {
+       "k": "ok",
+       "t": "La consola lista módulos con su ruta, fecha, ranking de fiabilidad y una breve descripción."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Selecciona el módulo y revisa sus opciones",
+     "min": 12,
+     "items": [
+      {
+       "k": "a",
+       "t": "Elige el módulo cuya descripción coincide mejor con la versión exacta que enumeraste (usa info <ruta> si quieres leer el detalle completo antes de elegir)."
+      },
+      {
+       "k": "a",
+       "t": "Selecciónalo y revisa qué parámetros pide:"
+      },
+      {
+       "k": "cmd",
+       "t": "use <ruta/del/modulo>\nshow options"
+      },
+      {
+       "k": "ok",
+       "t": "show options lista parámetros como RHOSTS (objetivo), RPORT (puerto) y el PAYLOAD actual, marcando cuáles son obligatorios (Required: yes)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Configura el objetivo (sin ejecutar)",
+     "min": 9,
+     "items": [
+      {
+       "k": "a",
+       "t": "Apunta el módulo a tu Metasploitable:"
+      },
+      {
+       "k": "cmd",
+       "t": "set RHOSTS 192.168.56.102"
+      },
+      {
+       "k": "a",
+       "t": "Confirma la configuración:"
+      },
+      {
+       "k": "cmd",
+       "t": "show options"
+      },
+      {
+       "k": "ok",
+       "t": "RHOSTS aparece con tu IP. El módulo queda listo, pero NO lo ejecutes: eso lo harás en la Clase 13."
+      },
+      {
+       "k": "a",
+       "t": "Anota en tu cuaderno: nombre del módulo, qué vulnerabilidad explota y qué payload usa por defecto."
+      },
+      {
+       "k": "nota",
+       "t": "El flujo que acabas de practicar es: search → use → show options → set. En la próxima clase se añade run."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de search con al menos un módulo relevante encontrado.",
+    "Captura de show options con RHOSTS configurado.",
+    "Nombre del módulo elegido, la vulnerabilidad que explota y su payload por defecto."
+   ],
+   "problemas": [
+    [
+     "msfconsole tarda en abrir",
+     "Es normal la primera vez (carga su base de datos); espera a que aparezca el prompt msf6 >."
+    ],
+    [
+     "search no encuentra nada",
+     "Prueba con una palabra más genérica del servicio (por ejemplo solo el nombre del software, sin la versión)."
+    ],
+    [
+     "No sé qué módulo elegir",
+     "Lee la descripción con info <ruta> y compárala con la versión exacta que anotaste en la Clase 11."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué es Metasploit?",
+     "o": [
+      "Un antivirus",
+      "Una plataforma para desarrollar, probar y ejecutar pruebas de seguridad estructuradas",
+      "Un firewall",
+      "Un sistema operativo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es un exploit en Metasploit?",
+     "o": [
+      "Un reporte",
+      "Un módulo que aprovecha una vulnerabilidad específica y conocida",
+      "Un antivirus",
+      "Un backup"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es un payload?",
+     "o": [
+      "El informe final",
+      "El código que se ejecuta tras una explotación exitosa",
+      "Un tipo de escaneo",
+      "Un snapshot"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué hace un módulo auxiliar?",
+     "o": [
+      "Explota una vulnerabilidad",
+      "Escanea, enumera o apoya, sin explotar",
+      "Genera el informe",
+      "Cambia la IP"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando busca módulos?",
+     "o": [
+      "use",
+      "search",
+      "set",
+      "run"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando muestra los parámetros de un módulo?",
+     "o": [
+      "show options",
+      "set options",
+      "get options",
+      "list options"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando configura el objetivo (RHOSTS)?",
+     "o": [
+      "use",
+      "set",
+      "run",
+      "search"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué se abre al tener éxito una explotación?",
+     "o": [
+      "Un archivo .pcap",
+      "Una sesión con la máquina objetivo",
+      "Un reporte PDF",
+      "Un snapshot automático"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué debes hacer SIEMPRE antes de ejecutar un módulo?",
+     "o": [
+      "Nada especial",
+      "Tomar un snapshot de la víctima",
+      "Apagar Kali",
+      "Desconectar la red"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Encuentras varios módulos para el mismo servicio. ¿Cómo eliges?",
+     "o": [
+      "Al azar",
+      "Leyendo info de cada uno y comparando con la versión exacta enumerada",
+      "Siempre el primero",
+      "Siempre el más nuevo"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "titulo": "Explotación Controlada de Servicios",
+   "modulo": 3,
+   "objetivo": "Ejecutar el módulo configurado en la Clase 12 contra Metasploitable, confirmar el acceso de forma mínima, documentar la causa raíz y restaurar el snapshot.",
+   "antes": [
+    "Módulo configurado con RHOSTS en la Clase 12 (msfconsole abierto o reproducible).",
+    "Snapshot «pre-explotacion» de Metasploitable."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: qué demuestra y qué NO demuestra una explotación controlada"
+    ],
+    [
+     "4–12",
+     "Teoría: causa raíz, límites de la sesión, evidencia profesional, remediación"
+    ],
+    [
+     "12–46",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: el servicio queda caído tras explotar"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Retoma tu módulo configurado",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre msfconsole (si la cerraste) y repite use <ruta/del/modulo> y set RHOSTS con tu IP de Metasploitable, igual que en la Clase 12."
+      },
+      {
+       "k": "ok",
+       "t": "show options confirma que RHOSTS sigue apuntando a tu víctima."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Ejecuta el módulo",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Lanza la explotación:"
+      },
+      {
+       "k": "cmd",
+       "t": "run"
+      },
+      {
+       "k": "ok",
+       "t": "Si tiene éxito, la consola muestra algo como «Command shell session N opened» o «Meterpreter session N opened»."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Confirma el acceso de forma mínima",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Dentro de la sesión abierta, ejecuta un único comando inocuo para probar el acceso:"
+      },
+      {
+       "k": "cmd",
+       "t": "id"
+      },
+      {
+       "k": "ok",
+       "t": "Ves el usuario con el que corre la sesión (por ejemplo uid=0(root) o un usuario de servicio). Eso basta como evidencia: NO navegues archivos, NO borres ni modifiques nada."
+      },
+      {
+       "k": "nota",
+       "t": "En una auditoría real, lo que se hace dentro de la sesión está estrictamente acotado por las reglas de compromiso."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Documenta y restaura",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Completa tu tabla de evidencia:"
+      },
+      {
+       "k": "cmd",
+       "t": "Hallazgo (servicio) | Módulo usado | Resultado | Causa raíz | Recomendación\nSamba (ejemplo)     | ...          | sesión abierta como ... | servicio sin actualizar / config. por defecto | actualizar versión, cerrar puerto si no se usa"
+      },
+      {
+       "k": "a",
+       "t": "Sal de la sesión (background o exit) y cierra msfconsole."
+      },
+      {
+       "k": "a",
+       "t": "Restaura el estado de Metasploitable: VM → Snapshot → revert al snapshot pre-explotacion."
+      },
+      {
+       "k": "ok",
+       "t": "Víctima restaurada a su estado limpio, lista para la próxima clase."
+      },
+      {
+       "k": "nota",
+       "t": "Si tu módulo NO logró abrir sesión, documenta igual el intento: módulo probado, resultado («failed» o «no session») y una hipótesis de por qué no funcionó. Es un resultado válido para el informe."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de run con el resultado (éxito o fallo).",
+    "Si hubo sesión: captura de id dentro de ella.",
+    "Fila completa de la tabla de evidencia con causa raíz y recomendación."
+   ],
+   "problemas": [
+    [
+     "El módulo falla con «Exploit failed»",
+     "Documenta el intento igualmente: anota el mensaje de error como parte del hallazgo."
+    ],
+    [
+     "No sé qué poner en «causa raíz»",
+     "Piensa: ¿el servicio está desactualizado? ¿tiene una configuración por defecto insegura? ¿credenciales débiles?"
+    ],
+    [
+     "Olvidé restaurar el snapshot",
+     "Hazlo antes de la siguiente clase: si no, la víctima puede quedar inestable."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué demuestra una explotación controlada?",
+     "o": [
+      "Nada",
+      "Que una vulnerabilidad conocida existe y es aprovechable en el entorno autorizado",
+      "Que el pentester es mejor que el desarrollador",
+      "Que el sistema es irreparable"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es la causa raíz?",
+     "o": [
+      "El nombre del exploit",
+      "El motivo concreto por el que la explotación tuvo éxito (servicio sin actualizar, config. por defecto, etc.)",
+      "La IP de la víctima",
+      "El puerto usado"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué se abre al tener éxito la explotación?",
+     "o": [
+      "Un archivo de log",
+      "Una sesión con la víctima",
+      "Un nuevo snapshot",
+      "Una conexión a Internet"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cómo debe ser la evidencia de una explotación?",
+     "o": [
+      "Exagerada",
+      "Sanitizada y reproducible, sin datos sensibles reales",
+      "Con todas las contraseñas reales",
+      "Innecesaria"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué acompaña siempre a un hallazgo explotado?",
+     "o": [
+      "Nada más",
+      "Su recomendación de remediación",
+      "Solo la fecha",
+      "El nombre del pentester"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "En la sesión abierta, ¿qué se debe hacer en una auditoría ética?",
+     "o": [
+      "Borrar archivos para probar impacto",
+      "Demostrar el acceso sin causar daño ni exfiltrar datos reales",
+      "Instalar persistencia permanente",
+      "Apagar el servidor"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Si la explotación deja el servicio caído, ¿qué haces?",
+     "o": [
+      "Nada, se reporta solo",
+      "Restaurar desde el snapshot y documentar el efecto observado",
+      "Reinstalar el sistema operativo",
+      "Culpar al desarrollador"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando confirma el acceso de forma mínima en una shell?",
+     "o": [
+      "rm -rf /",
+      "id",
+      "format C:",
+      "shutdown"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué recomendación es típica tras una explotación por servicio desactualizado?",
+     "o": [
+      "Ignorarlo",
+      "Actualizar el servicio o cerrar el puerto si no se usa",
+      "Cambiar el logo de la empresa",
+      "Nada, es normal"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuándo se toma el snapshot pre-explotación?",
+     "o": [
+      "Después de explotar",
+      "Antes de ejecutar cualquier módulo",
+      "Nunca es necesario",
+      "Solo al final del curso"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 14,
+   "titulo": "Post-Explotación con Meterpreter",
+   "modulo": 3,
+   "objetivo": "Usar una sesión Meterpreter para evaluar de forma mínima el alcance de un acceso (sysinfo, getuid, ps) y traducirlo en recomendaciones de segmentación y mínimo privilegio.",
+   "antes": [
+    "Sesión reproducible desde la Clase 13 (mismo módulo y RHOSTS) o indicación del docente para abrir una sesión Meterpreter de práctica.",
+    "Snapshot «pre-explotacion» disponible para restaurar al final."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: evaluar impacto, no explotar más allá de lo necesario"
+    ],
+    [
+     "4–12",
+     "Teoría: qué es la post-explotación, Meterpreter, persistencia y pivoteo (concepto)"
+    ],
+    [
+     "12–46",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: desde la sesión podrías alcanzar otra VM (pivoteo)"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Abre (o retoma) una sesión Meterpreter",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Repite en msfconsole el módulo y set RHOSTS de las Clases 12–13 y ejecuta run para obtener una sesión Meterpreter sobre Metasploitable."
+      },
+      {
+       "k": "ok",
+       "t": "El prompt cambia a meterpreter >."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Información del sistema",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Consulta el sistema y el usuario de la sesión:"
+      },
+      {
+       "k": "cmd",
+       "t": "sysinfo\ngetuid"
+      },
+      {
+       "k": "ok",
+       "t": "sysinfo muestra SO, arquitectura y nombre de equipo; getuid muestra con qué usuario corre la sesión (por ejemplo root o un usuario de servicio)."
+      },
+      {
+       "k": "nota",
+       "t": "El objetivo es entender el alcance, no manipular datos."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Procesos en ejecución",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Lista los procesos de la víctima:"
+      },
+      {
+       "k": "cmd",
+       "t": "ps"
+      },
+      {
+       "k": "a",
+       "t": "Anota 2 o 3 procesos que llamen la atención (por nombre o por el usuario que los ejecuta)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Documenta el alcance y restaura",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Responde en tu cuaderno: ¿qué privilegios tienes (getuid)? ¿qué información sería accesible desde aquí?"
+      },
+      {
+       "k": "a",
+       "t": "Escribe en una línea qué control (segmentación de red, mínimo privilegio) reduciría ese alcance si un atacante real llegara hasta aquí."
+      },
+      {
+       "k": "a",
+       "t": "Sal de la sesión (background o exit) y cierra msfconsole."
+      },
+      {
+       "k": "a",
+       "t": "Restaura Metasploitable al snapshot pre-explotacion."
+      },
+      {
+       "k": "ok",
+       "t": "Tabla de alcance completa: privilegios, información accesible y control recomendado, con la víctima restaurada."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Capturas de sysinfo, getuid y ps.",
+    "Párrafo de alcance: privilegios, información accesible y control recomendado (segmentación / mínimo privilegio)."
+   ],
+   "problemas": [
+    [
+     "No logro abrir sesión Meterpreter",
+     "Usa el módulo que sí funcionó en la Clase 13, o pide al docente un módulo de práctica equivalente."
+    ],
+    [
+     "ps devuelve una lista muy larga",
+     "Céntrate en 2-3 procesos relevantes; no hace falta documentar todos."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué evalúa la post-explotación?",
+     "o": [
+      "Solo el precio del software",
+      "Hasta dónde llegaría un atacante tras obtener acceso",
+      "El color de la interfaz",
+      "La velocidad de Internet"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es Meterpreter?",
+     "o": [
+      "Un antivirus",
+      "Un payload avanzado de Metasploit con sesión interactiva para evaluación",
+      "Un escáner de puertos",
+      "Un tipo de firewall"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué muestra sysinfo?",
+     "o": [
+      "La IP pública",
+      "Información del sistema (SO, arquitectura, equipo)",
+      "La contraseña del usuario",
+      "El historial de navegación"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué muestra getuid?",
+     "o": [
+      "El tamaño del disco",
+      "Con qué usuario corre la sesión",
+      "La versión del kernel únicamente",
+      "La lista de archivos"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es la persistencia?",
+     "o": [
+      "Un tipo de ataque DoS",
+      "Mantener el acceso en el tiempo; en auditoría se documenta, no se instala",
+      "Un snapshot",
+      "Un payload de red"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es el pivoteo?",
+     "o": [
+      "Cambiar de contraseña",
+      "Usar una máquina comprometida para alcanzar otras de la red",
+      "Reiniciar el servidor",
+      "Cifrar el disco"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué defensa reduce el riesgo de pivoteo?",
+     "o": [
+      "Nada lo reduce",
+      "Segmentación de red y mínimo privilegio",
+      "Cambiar el papel tapiz",
+      "Aumentar la RAM"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es el enfoque de la post-explotación en una auditoría ética?",
+     "o": [
+      "Explotar todo lo posible",
+      "Mínimo, acotado y documentado, para demostrar el riesgo",
+      "Instalar malware permanente",
+      "Borrar evidencia"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando lista procesos en Meterpreter?",
+     "o": [
+      "ls",
+      "ps",
+      "top",
+      "ifconfig"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué haces al terminar la evaluación de alcance?",
+     "o": [
+      "Dejar la sesión abierta",
+      "Cerrar la sesión y restaurar el snapshot de la víctima",
+      "Apagar Kali sin más",
+      "Reinstalar Metasploitable"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "titulo": "Escalamiento de Privilegios",
+   "modulo": 3,
+   "objetivo": "Ejecutar una enumeración local sobre Metasploitable para identificar vectores de escalamiento de privilegios (permisos, SUID, cron) y formular su defensa.",
+   "antes": [
+    "Sesión reproducible sobre Metasploitable (Clases 12–14) o shell directa con msfadmin/msfadmin.",
+    "Snapshot disponible para restaurar al final."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: de un acceso limitado al control total"
+    ],
+    [
+     "4–13",
+     "Teoría: vertical vs. horizontal, vectores en Linux, enumeración local, defensas"
+    ],
+    [
+     "13–47",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: binario SUID inusual encontrado"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Obtén acceso a Metasploitable",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre una sesión (reproduce el módulo de las Clases 12–13) o, si tu docente lo indica, conéctate por SSH con msfadmin/msfadmin."
+      },
+      {
+       "k": "ok",
+       "t": "Tienes un prompt de shell sobre Metasploitable."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Busca manualmente los 3 vectores clásicos",
+     "min": 15,
+     "items": [
+      {
+       "k": "a",
+       "t": "Permisos mal configurados — busca archivos escribibles por cualquiera:"
+      },
+      {
+       "k": "cmd",
+       "t": "find / -perm -o+w -type f 2>/dev/null | head -20"
+      },
+      {
+       "k": "a",
+       "t": "Binarios SUID — lista los que tienen el bit SUID activo:"
+      },
+      {
+       "k": "cmd",
+       "t": "find / -perm -4000 -type f 2>/dev/null"
+      },
+      {
+       "k": "a",
+       "t": "Tareas programadas de root — revisa si son modificables:"
+      },
+      {
+       "k": "cmd",
+       "t": "cat /etc/crontab\nls -la /etc/cron.d/ 2>/dev/null"
+      },
+      {
+       "k": "ok",
+       "t": "Para cada comando, anota si aparece algo fuera de lo esperado (un binario SUID poco común, un archivo de root escribible por todos, un cron editable)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Clasifica los vectores encontrados",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Completa la tabla:"
+      },
+      {
+       "k": "cmd",
+       "t": "Vector encontrado          | Descripción                | Defensa\nPermisos 777 en script root| Modificable por cualquiera | chmod restrictivo + mínimo privilegio\nBinario SUID inusual       | Ejecuta como root          | Revisar necesidad; quitar SUID si no aplica\nCron de root editable      | Corre con privilegios      | Restringir permisos de escritura"
+      },
+      {
+       "k": "nota",
+       "t": "No es necesario completar el escalamiento: el valor del ejercicio está en identificar y corregir, no en llegar a root."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Cierra y restaura",
+     "min": 4,
+     "items": [
+      {
+       "k": "a",
+       "t": "Cierra tu sesión/shell."
+      },
+      {
+       "k": "a",
+       "t": "Restaura Metasploitable al snapshot correspondiente."
+      },
+      {
+       "k": "ok",
+       "t": "Tabla de vectores con su defensa, lista para incorporar al informe final del Módulo 4."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Salida de los 3 comandos de enumeración.",
+    "Tabla de vectores encontrados con su defensa (mínimo 2 filas, aunque sea «no se encontró» en alguna categoría)."
+   ],
+   "problemas": [
+    [
+     "find tarda mucho",
+     "Es normal en un sistema con muchos archivos; espera a que termine o añade 2>/dev/null para ocultar errores de permisos."
+    ],
+    [
+     "No encuentro ningún vector sospechoso",
+     "Documenta igual: «no se encontraron binarios SUID inusuales» es un resultado válido."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué es el escalamiento de privilegios?",
+     "o": [
+      "Cambiar de IP",
+      "Obtener más permisos de los asignados inicialmente",
+      "Instalar un antivirus",
+      "Apagar un servicio"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Escalamiento vertical significa...",
+     "o": [
+      "Acceder a recursos de otro usuario del mismo nivel",
+      "Pasar de usuario normal a administrador/root",
+      "Cambiar de red",
+      "Reiniciar el sistema"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Escalamiento horizontal significa...",
+     "o": [
+      "Pasar a root",
+      "Acceder a recursos de otro usuario del mismo nivel",
+      "Apagar el firewall",
+      "Cambiar la IP"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Nombra un vector común de escalamiento en Linux:",
+     "o": [
+      "Un antivirus actualizado",
+      "Permisos mal configurados o binarios SUID inseguros",
+      "Una contraseña fuerte",
+      "Un firewall activo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué hace un script de enumeración local (familia LinPEAS)?",
+     "o": [
+      "Apaga el sistema",
+      "Automatiza la búsqueda de configuraciones débiles para escalar",
+      "Borra logs",
+      "Cifra el disco"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es un binario SUID?",
+     "o": [
+      "Un archivo cifrado",
+      "Un binario que se ejecuta con los privilegios de su propietario (a menudo root)",
+      "Un tipo de backup",
+      "Un puerto de red"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué comando lista binarios con bit SUID activo?",
+     "o": [
+      "find / -perm -4000 -type f",
+      "ls -la /etc/passwd",
+      "ps aux",
+      "ss -tuln"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "Un binario SUID inusual representa...",
+     "o": [
+      "Nada relevante",
+      "Un posible vector de escalamiento vertical",
+      "Un error de instalación sin importancia",
+      "Una mejora de rendimiento"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es la defensa principal ante estos vectores?",
+     "o": [
+      "Ignorarlos",
+      "Mínimo privilegio y endurecimiento (hardening) del sistema",
+      "Más RAM",
+      "Cambiar el hostname"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Es obligatorio llegar a convertirse en root en el laboratorio?",
+     "o": [
+      "Sí, siempre",
+      "No: el valor está en identificar los vectores y su defensa",
+      "Solo si el docente lo pide explícitamente como meta final",
+      "Es ilegal intentarlo"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "titulo": "Fundamentos de Seguridad Web y Burp Suite",
+   "modulo": 4,
+   "objetivo": "Configurar Burp Suite como proxy de interceptación entre tu navegador y DVWA, interceptar una petición HTTP real y analizar su método, parámetros y cabeceras.",
+   "antes": [
+    "Kali y Metasploitable (con DVWA en /dvwa) encendidas en Host-Only.",
+    "Burp Suite Community Edition (viene instalado en Kali) y el navegador de Kali."
+   ],
+   "agenda": [
+    [
+     "0–5",
+     "Apertura: caso detonante — datos sin validar en una app de prueba"
+    ],
+    [
+     "5–15",
+     "Teoría: por qué la web es la principal superficie, OWASP Top 10, petición/respuesta HTTP, Burp"
+    ],
+    [
+     "15–47",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "47–52",
+     "Caso de decisión: parámetro sin validar en el servidor"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Abre Burp Suite",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "En Kali, abre Burp Suite (menú de aplicaciones → 03 - Web Application Analysis → burpsuite)."
+      },
+      {
+       "k": "a",
+       "t": "En la pantalla inicial elige Temporary project → Next → Use Burp defaults → Start Burp."
+      },
+      {
+       "k": "ok",
+       "t": "Se abre la interfaz con las pestañas Dashboard, Target, Proxy, etc."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Configura el navegador para usar el proxy",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "En Burp, pestaña Proxy → Options: confirma que el listener está en 127.0.0.1:8080 y Running."
+      },
+      {
+       "k": "a",
+       "t": "En el navegador de Kali, ve a Preferencias → Red → Configuración manual de proxy: host 127.0.0.1, puerto 8080, para HTTP y HTTPS."
+      },
+      {
+       "k": "ok",
+       "t": "El navegador ahora envía todo su tráfico a través de Burp."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Activa la interceptación y genera tráfico",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "En Burp, pestaña Proxy → Intercept: confirma que dice Intercept is on."
+      },
+      {
+       "k": "a",
+       "t": "En el navegador, visita http://192.168.56.102/dvwa e intenta iniciar sesión con admin / password."
+      },
+      {
+       "k": "ok",
+       "t": "Burp detiene la petición antes de enviarla al servidor y la muestra en la pestaña Intercept."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Identifica método, parámetros y cabeceras",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "En la petición detenida, identifica: la primera línea (método POST o GET y la ruta), las cabeceras (Host, Cookie, User-Agent) y, al final, el cuerpo con los parámetros (username=admin&password=...)."
+      },
+      {
+       "k": "a",
+       "t": "Anota en tu cuaderno estos 3 elementos para esa petición."
+      },
+      {
+       "k": "a",
+       "t": "Pulsa Forward para dejar pasar la petición (o Drop si quieres descartarla)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Envía la petición a Repeater",
+     "min": 9,
+     "items": [
+      {
+       "k": "a",
+       "t": "Con Intercept activado, repite el login. Sobre la petición detenida, clic derecho → Send to Repeater."
+      },
+      {
+       "k": "a",
+       "t": "Ve a la pestaña Repeater y pulsa Send."
+      },
+      {
+       "k": "ok",
+       "t": "Ves la petición original a la izquierda y la respuesta del servidor a la derecha."
+      },
+      {
+       "k": "a",
+       "t": "Desactiva Intercept (Intercept is off) para poder seguir navegando con normalidad."
+      },
+      {
+       "k": "nota",
+       "t": "Toda la práctica es contra DVWA/Juice Shop en tu laboratorio aislado. Nunca contra sitios reales sin autorización."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de una petición interceptada mostrando método, parámetros y cabeceras.",
+    "Captura de Repeater con la petición enviada y su respuesta."
+   ],
+   "problemas": [
+    [
+     "El navegador no carga nada",
+     "Revisa que el proxy esté en 127.0.0.1:8080 y que Burp esté abierto con el listener Running."
+    ],
+    [
+     "Intercept detiene TODO (imágenes, CSS)",
+     "Es normal; usa Forward varias veces hasta llegar a la petición del login, o añade un filtro en Proxy → Options."
+    ],
+    [
+     "No veo la pestaña Repeater",
+     "Verifica que hiciste clic derecho → Send to Repeater sobre la petición correcta."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Por qué la web es la principal superficie de ataque?",
+     "o": [
+      "Porque nadie la usa",
+      "Porque está expuesta a Internet y concentra lógica de negocio y datos de usuarios",
+      "Porque es la más lenta",
+      "Porque no tiene usuarios"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es el OWASP Top 10?",
+     "o": [
+      "Un antivirus",
+      "La lista de las categorías de riesgo web más críticas, marco de referencia estándar",
+      "Un lenguaje de programación",
+      "Un tipo de firewall"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué compone una petición HTTP?",
+     "o": [
+      "Solo la IP",
+      "Método, cabeceras y parámetros",
+      "Solo el navegador",
+      "Solo el puerto"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Dónde se juega principalmente la seguridad de una app web?",
+     "o": [
+      "En el color del diseño",
+      "En cómo el servidor valida y trata los datos de la petición",
+      "En la velocidad de Internet",
+      "En el nombre del dominio"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué hace Burp Suite?",
+     "o": [
+      "Es un antivirus",
+      "Se coloca como proxy entre navegador y app para ver y modificar peticiones",
+      "Cifra el disco",
+      "Es un sistema operativo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué componente de Burp reenvía peticiones modificadas para probar comportamientos?",
+     "o": [
+      "Proxy",
+      "Repeater",
+      "Historial",
+      "Dashboard"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Contra qué aplicaciones se practica en este curso?",
+     "o": [
+      "Sitios bancarios reales",
+      "DVWA y OWASP Juice Shop, en el laboratorio aislado",
+      "Redes sociales ajenas",
+      "Cualquier sitio público"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Interceptas una petición con un parámetro de usuario sin validar aparente. ¿Qué deberías verificar?",
+     "o": [
+      "Nada, está bien así",
+      "Si el servidor valida y sanitiza ese parámetro",
+      "El color de la página",
+      "La marca del navegador"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué puerto usa por defecto el listener del proxy de Burp?",
+     "o": [
+      "80",
+      "443",
+      "8080",
+      "22"
+     ],
+     "k": 2,
+     "e": ""
+    },
+    {
+     "q": "¿Qué recomendación general sigue a confiar en un parámetro sin validarlo?",
+     "o": [
+      "Ninguna",
+      "Validar entradas en el servidor y aplicar listas de permitidos",
+      "Eliminar el formulario",
+      "Cambiar el dominio"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "titulo": "Inyección SQL (SQLi)",
+   "modulo": 4,
+   "objetivo": "Observar en DVWA cómo una entrada sin validar altera una consulta SQL, identificar la causa raíz y comprobar que las consultas parametrizadas (nivel «impossible») eliminan la falla.",
+   "antes": [
+    "DVWA accesible en el navegador de Kali.",
+    "Inicia sesión en DVWA (admin/password) y ve a DVWA Security: deja el nivel en Low."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: por qué la inyección SQL es tan grave"
+    ],
+    [
+     "4–12",
+     "Teoría: qué es SQLi, por qué ocurre, tipos (errores/ciega/unión), la defensa principal"
+    ],
+    [
+     "12–46",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: confirmas un parámetro inyectable, ¿qué informas?"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Localiza el campo vulnerable (nivel Low)",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "En DVWA, ve al módulo SQL Injection."
+      },
+      {
+       "k": "a",
+       "t": "El formulario pide un «User ID». Prueba primero con un valor normal, por ejemplo 1, y pulsa Submit."
+      },
+      {
+       "k": "ok",
+       "t": "Aparece la información de un usuario (First name, Surname)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Observa cómo una entrada no validada cambia el resultado",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "En el mismo campo User ID, borra el valor y escribe exactamente:"
+      },
+      {
+       "k": "cmd",
+       "t": "1' OR '1'='1"
+      },
+      {
+       "k": "a",
+       "t": "Pulsa Submit."
+      },
+      {
+       "k": "ok",
+       "t": "En vez de un solo usuario, aparecen TODOS los registros de la tabla. La condición '1'='1' es siempre verdadera, así que altera la lógica de la consulta."
+      },
+      {
+       "k": "nota",
+       "t": "Esto es un ejemplo didáctico en tu propio laboratorio aislado: nunca pruebes esto en un sitio que no sea tuyo."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Anota la causa raíz",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Escribe en tu cuaderno, en tus propias palabras: ¿por qué funcionó esa entrada? (porque la aplicación concatena el valor del campo directamente en la consulta SQL, sin separar código de datos)."
+      },
+      {
+       "k": "a",
+       "t": "Clasifica el tipo: en este caso es una inyección basada en la respuesta visible (no ciega)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Comprueba la defensa: nivel «impossible»",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ve a DVWA Security y cambia el nivel a Impossible. Vuelve al módulo SQL Injection."
+      },
+      {
+       "k": "a",
+       "t": "Repite exactamente la misma entrada del Paso 2 en el campo User ID."
+      },
+      {
+       "k": "ok",
+       "t": "Ahora la aplicación NO devuelve todos los registros: el formulario rechaza o trata el valor como un dato literal, porque usa consultas parametrizadas."
+      },
+      {
+       "k": "a",
+       "t": "Redacta tu recomendación: migrar a consultas parametrizadas (prepared statements), validar entradas con listas de permitidos y aplicar mínimo privilegio en la cuenta de base de datos."
+      },
+      {
+       "k": "nota",
+       "t": "Vuelve DVWA Security a Low antes de la próxima clase si tu docente lo indica."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura del resultado normal (User ID = 1).",
+    "Captura mostrando todos los registros con la entrada 1' OR '1'='1.",
+    "Captura del mismo intento fallando en nivel Impossible.",
+    "Causa raíz y recomendación redactadas."
+   ],
+   "problemas": [
+    [
+     "La entrada no muestra todos los registros",
+     "Verifica que copiaste exactamente 1' OR '1'='1 (con las comillas simples) y que el nivel de seguridad es Low."
+    ],
+    [
+     "En nivel Impossible sigue funcionando",
+     "Revisa que realmente cambiaste el nivel en DVWA Security y volviste a cargar la página del módulo."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Por qué ocurre la inyección SQL?",
+     "o": [
+      "Por un virus",
+      "Porque la app concatena datos del usuario en una consulta SQL sin validarlos",
+      "Por un cable de red dañado",
+      "Por falta de RAM"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es la raíz del problema?",
+     "o": [
+      "La velocidad del servidor",
+      "No separar código de datos en la consulta",
+      "El color de la página",
+      "El nombre de la base de datos"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Por qué es grave la inyección SQL?",
+     "o": [
+      "No lo es",
+      "Puede exponer datos sensibles o eludir controles de autenticación",
+      "Solo afecta al diseño",
+      "Solo ocurre en Windows"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es la defensa principal ante SQLi?",
+     "o": [
+      "Cambiar el puerto",
+      "Consultas parametrizadas (prepared statements)",
+      "Apagar el servidor",
+      "Usar mayúsculas"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Nombra otra defensa complementaria:",
+     "o": [
+      "Ignorar el problema",
+      "Validación de entradas con listas de permitidos",
+      "Aumentar el ancho de banda",
+      "Cambiar el dominio"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué tipo de SQLi infiere la respuesta por el comportamiento, sin ver datos directamente?",
+     "o": [
+      "Basada en errores",
+      "A ciegas (blind)",
+      "De unión",
+      "Ninguna"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "La entrada 1' OR '1'='1 funciona porque...",
+     "o": [
+      "Es un comando de Linux",
+      "La condición es siempre verdadera y altera la consulta",
+      "Borra la base de datos",
+      "Cambia la contraseña"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué pasó en el nivel «impossible» de DVWA?",
+     "o": [
+      "Lo mismo que en Low",
+      "Las consultas parametrizadas evitaron que la entrada alterara la consulta",
+      "El servidor se cayó",
+      "Nada, el nivel no existe"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Confirmas que un parámetro es inyectable. ¿Qué incluyes en el informe?",
+     "o": [
+      "Solo un emoji",
+      "El hallazgo, su severidad, evidencia sanitizada y la remediación",
+      "Nada, no se reporta",
+      "Solo el nombre del atacante"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Dónde se practica legítimamente este tipo de fallas?",
+     "o": [
+      "En cualquier sitio web",
+      "En DVWA/Juice Shop, en tu laboratorio aislado",
+      "En la Wi-Fi pública",
+      "En redes sociales"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "titulo": "Cross-Site Scripting (XSS)",
+   "modulo": 4,
+   "objetivo": "Observar en DVWA cómo una salida sin codificar permite que contenido no previsto se interprete en el navegador, distinguir XSS reflejado de almacenado y comprobar la defensa (codificación de salida).",
+   "antes": [
+    "DVWA accesible, sesión iniciada (admin/password).",
+    "Ve a DVWA Security y deja el nivel en Low."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: por qué XSS afecta a los usuarios, no al servidor"
+    ],
+    [
+     "4–12",
+     "Teoría: qué es XSS, tipos (reflejado/almacenado/DOM), la defensa (codificación de salida, CSP)"
+    ],
+    [
+     "12–46",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: XSS almacenado en un campo de comentarios"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — XSS reflejado (nivel Low)",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "En DVWA, abre el módulo XSS (Reflected)."
+      },
+      {
+       "k": "a",
+       "t": "En el campo de nombre escribe exactamente:"
+      },
+      {
+       "k": "cmd",
+       "t": "<script>alert('Hola pentester')</script>"
+      },
+      {
+       "k": "a",
+       "t": "Pulsa Submit."
+      },
+      {
+       "k": "ok",
+       "t": "Aparece un cuadro de alerta del navegador con el texto «Hola pentester»: el contenido que escribiste se interpretó como código, no como texto plano."
+      },
+      {
+       "k": "nota",
+       "t": "El navegador ejecutó ese script porque la página lo insertó en el HTML sin codificarlo. Esto es un ejercicio didáctico en tu propio laboratorio."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Anota la causa y el tipo",
+     "min": 6,
+     "items": [
+      {
+       "k": "a",
+       "t": "Responde en tu cuaderno: ¿por qué se ejecutó el script? (la aplicación muestra la entrada del usuario en la página sin codificar la salida)."
+      },
+      {
+       "k": "a",
+       "t": "Clasifica: es reflejado, porque el contenido viaja en la petición y se refleja de inmediato en la respuesta (no queda guardado)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — XSS almacenado (nivel Low)",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre el módulo XSS (Stored) de DVWA (sección de mensajes/guestbook)."
+      },
+      {
+       "k": "a",
+       "t": "En el campo de mensaje escribe el mismo script y envíalo:"
+      },
+      {
+       "k": "cmd",
+       "t": "<script>alert('Comentario malicioso')</script>"
+      },
+      {
+       "k": "ok",
+       "t": "La alerta aparece ahora, y volverá a aparecer cada vez que CUALQUIERA visite esa página: el contenido quedó guardado en el servidor."
+      },
+      {
+       "k": "nota",
+       "t": "Por eso el almacenado es el más grave: afecta a todos los que vean ese contenido, no solo a quien recibe un enlace."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Comprueba la defensa: sube el nivel de seguridad",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ve a DVWA Security y cambia el nivel a Medium o High."
+      },
+      {
+       "k": "a",
+       "t": "Repite el Paso 1 (XSS Reflected) con el mismo script."
+      },
+      {
+       "k": "ok",
+       "t": "Ahora el script NO se ejecuta: aparece como texto plano o es filtrado, porque la aplicación codifica/valida la salida."
+      },
+      {
+       "k": "a",
+       "t": "Redacta tu recomendación: codificar la salida según el contexto (HTML, atributos, JavaScript), validar entradas y aplicar Content Security Policy (CSP) como capa adicional."
+      },
+      {
+       "k": "nota",
+       "t": "Vuelve DVWA Security a Low antes de la próxima clase si tu docente lo indica."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de la alerta en XSS Reflected (nivel Low).",
+    "Captura de la alerta persistente en XSS Stored.",
+    "Captura mostrando que el mismo script NO se ejecuta en nivel Medium/High.",
+    "Causa, tipo y recomendación redactados."
+   ],
+   "problemas": [
+    [
+     "No aparece ninguna alerta",
+     "Verifica que copiaste el script exactamente, con las etiquetas <script> y </script>, y que el nivel es Low."
+    ],
+    [
+     "El navegador bloquea el popup",
+     "Revisa la configuración de bloqueo de ventanas emergentes del navegador de Kali."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué es XSS?",
+     "o": [
+      "Un tipo de virus de archivo",
+      "Cuando la app muestra datos de usuario sin tratarlos y el navegador los interpreta",
+      "Un fallo de hardware",
+      "Un protocolo de red"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es la raíz del problema en XSS?",
+     "o": [
+      "Falta de RAM",
+      "Falta de codificación de la salida",
+      "Un cable defectuoso",
+      "El nombre de dominio"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿A quién afecta principalmente XSS?",
+     "o": [
+      "Solo al servidor",
+      "A los usuarios de la aplicación",
+      "Solo a la base de datos",
+      "A nadie"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Tipos de XSS vistos:",
+     "o": [
+      "Alto, medio, bajo",
+      "Reflejado, almacenado, basado en DOM",
+      "Rápido y lento",
+      "Público y privado"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es el más grave y por qué?",
+     "o": [
+      "El reflejado, porque es más fácil",
+      "El almacenado, porque afecta a todos los que vean el contenido guardado",
+      "El basado en DOM, porque es más lento",
+      "Ninguno es más grave"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es la defensa principal ante XSS?",
+     "o": [
+      "Cambiar el puerto",
+      "Codificación de salida según el contexto",
+      "Apagar JavaScript del servidor",
+      "Usar mayúsculas"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué capa adicional de defensa se mencionó?",
+     "o": [
+      "Content Security Policy (CSP)",
+      "Más memoria RAM",
+      "Cambiar el teclado",
+      "Un antivirus"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "En XSS reflejado, el contenido...",
+     "o": [
+      "Queda guardado permanentemente",
+      "Viaja en la petición y se refleja en la respuesta inmediata",
+      "Nunca llega al servidor",
+      "Se cifra automáticamente"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Encuentras un XSS almacenado en comentarios. ¿Qué haces?",
+     "o": [
+      "Nada, no es grave",
+      "Documentarlo con severidad acorde a su alcance y recomendar codificación de salida + CSP",
+      "Publicarlo en redes sociales",
+      "Borrarlo sin avisar"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Dónde se practicó este ejercicio?",
+     "o": [
+      "En un sitio bancario real",
+      "En DVWA, en el laboratorio aislado",
+      "En la red Wi-Fi de un café",
+      "En un servidor de producción ajeno"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 19,
+   "titulo": "Control de Acceso y OWASP Top 10",
+   "modulo": 4,
+   "objetivo": "Explorar en OWASP Juice Shop el concepto de control de acceso roto e IDOR, y formular las defensas de verificación de autorización en el servidor.",
+   "antes": [
+    "OWASP Juice Shop accesible en el navegador de Kali (misma red Host-Only).",
+    "Crea una cuenta de usuario normal en Juice Shop (registro propio) si aún no tienes una."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: el riesgo #1 del OWASP Top 10"
+    ],
+    [
+     "4–12",
+     "Teoría: control de acceso roto, IDOR, fallas de autenticación/sesión, defensas"
+    ],
+    [
+     "12–46",
+     "Laboratorio: Pasos 1 a 4"
+    ],
+    [
+     "46–52",
+     "Caso de decisión: la app solo oculta botones en el cliente"
+    ],
+    [
+     "52–60",
+     "Quiz y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Inicia sesión y ubica un recurso propio",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Inicia sesión en Juice Shop con tu cuenta."
+      },
+      {
+       "k": "a",
+       "t": "Realiza una acción que genere un recurso identificable (por ejemplo, agrega un producto a tu cesta o revisa tu perfil/pedidos) y, con las herramientas de desarrollador del navegador (F12) o con Burp (Clase 16), observa si la petición incluye algún identificador (un número de usuario, de pedido o de cesta) en la URL o en el cuerpo."
+      },
+      {
+       "k": "ok",
+       "t": "Identificaste un valor numérico o predecible que identifica TU recurso (por ejemplo basket/3)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Razona el concepto de IDOR",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Sin modificar nada todavía, responde en tu cuaderno: si cambiaras ese identificador por otro número (por ejemplo basket/4), ¿qué debería pasar si la aplicación está bien protegida? (debería negar el acceso porque ese recurso no es tuyo)."
+      },
+      {
+       "k": "a",
+       "t": "Si tu docente lo autoriza expresamente como ejercicio guiado, puedes probar a cambiar el número en la URL y observar la respuesta; si no, documenta el razonamiento sin ejecutarlo."
+      },
+      {
+       "k": "nota",
+       "t": "El objetivo es entender el concepto: IDOR ocurre cuando el servidor no comprueba que el recurso solicitado pertenece a quien lo pide."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Analiza la causa raíz",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Completa la tabla:"
+      },
+      {
+       "k": "cmd",
+       "t": "Falla                | Causa\nIDOR                 | Sin verificación de propiedad del recurso en el servidor\nSesión débil          | Tokens predecibles o sin expiración adecuada"
+      },
+      {
+       "k": "a",
+       "t": "Escribe en una línea por qué «ocultar un botón en la interfaz» NO es control de acceso real."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Redacta las defensas",
+     "min": 9,
+     "items": [
+      {
+       "k": "a",
+       "t": "Para cada falla de la tabla anterior, escribe su defensa:"
+      },
+      {
+       "k": "cmd",
+       "t": "Falla     | Defensa\nIDOR      | Verificar autorización en el servidor para cada recurso y acción; negar por defecto; identificadores no predecibles\nSesión    | Tokens no predecibles, expiración adecuada, protección ante intentos repetidos"
+      },
+      {
+       "k": "ok",
+       "t": "Una tabla falla-causa-defensa completa, lista para el informe final de la Clase 20."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Captura de la petición con el identificador del recurso localizado.",
+    "Tabla falla-causa completa.",
+    "Tabla falla-defensa completa."
+   ],
+   "problemas": [
+    [
+     "No veo ningún identificador en las peticiones",
+     "Prueba con Burp (Clase 16) interceptando la acción, en vez de solo mirar la URL."
+    ],
+    [
+     "Mi docente no autorizó probar el cambio de identificador",
+     "No pasa nada: documenta el razonamiento como ejercicio conceptual, sin ejecutarlo."
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Qué es el control de acceso roto?",
+     "o": [
+      "Un error de hardware",
+      "Cuando la app no verifica que el usuario tenga permiso para un recurso o función",
+      "Un tipo de virus",
+      "Un problema de diseño gráfico"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué lugar ocupa en el OWASP Top 10?",
+     "o": [
+      "El último",
+      "El riesgo número uno",
+      "No aparece en la lista",
+      "El número cinco siempre"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué es IDOR?",
+     "o": [
+      "Un protocolo de red",
+      "Referencia directa a un objeto sin verificar la propiedad del recurso",
+      "Un tipo de cifrado",
+      "Un comando de Linux"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Dónde debe verificarse siempre la autorización?",
+     "o": [
+      "Solo en el cliente (navegador)",
+      "En el servidor, para cada recurso y acción",
+      "En ningún lado",
+      "En el DNS"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué principio se recomienda aplicar por defecto?",
+     "o": [
+      "Permitir todo y luego restringir",
+      "Negar por defecto: solo se permite lo explícitamente autorizado",
+      "Confiar en el cliente",
+      "Ignorar permisos"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Ocultar un botón en la interfaz sin revalidar en el servidor es...",
+     "o": [
+      "Suficiente protección",
+      "Inseguro: un usuario puede enviar la petición directamente",
+      "Una buena práctica",
+      "Innecesario de corregir"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Nombra una falla de autenticación/sesión vista:",
+     "o": [
+      "Tokens predecibles o sin expiración",
+      "Un color de botón incorrecto",
+      "Un logo desactualizado",
+      "Un error 404"
+     ],
+     "k": 0,
+     "e": ""
+    },
+    {
+     "q": "¿Qué aplicación se usó para explorar estos conceptos?",
+     "o": [
+      "Un banco real",
+      "OWASP Juice Shop",
+      "Una red social",
+      "Un servidor de correo externo"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Un identificador de recurso predecible y sin verificación de propiedad habilita...",
+     "o": [
+      "Mejor rendimiento",
+      "Un escenario de IDOR",
+      "Más seguridad",
+      "Nada relevante"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué defensa reduce el riesgo de IDOR?",
+     "o": [
+      "Usar identificadores no predecibles y comprobar propiedad",
+      "Usar números consecutivos simples",
+      "Eliminar la autenticación",
+      "Mostrar todos los recursos a todos"
+     ],
+     "k": 0,
+     "e": ""
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "titulo": "Elaboración del Informe de Pentesting",
+   "modulo": 4,
+   "objetivo": "Reunir los hallazgos de todo el curso (Módulos 2, 3 y 4) en fichas completas y ensamblar un informe profesional con resumen ejecutivo, estructura estándar y recomendaciones priorizadas.",
+   "antes": [
+    "Tabla de hallazgos del Módulo 2 (Clases 8–9).",
+    "Hallazgos del Módulo 3: análisis de vulnerabilidades (Clase 11), explotación (Clase 13), post-explotación (Clase 14) y escalamiento (Clase 15).",
+    "Hallazgos del Módulo 4: SQLi (Clase 17), XSS (Clase 18) y control de acceso (Clase 19).",
+    "Procesador de texto (Word o similar) para ensamblar el documento final."
+   ],
+   "agenda": [
+    [
+     "0–4",
+     "Apertura: el informe como verdadero producto del pentest"
+    ],
+    [
+     "4–14",
+     "Teoría: estructura del informe, anatomía de un hallazgo, el resumen ejecutivo, comunicación responsable"
+    ],
+    [
+     "14–48",
+     "Laboratorio: Pasos 1 a 5"
+    ],
+    [
+     "48–52",
+     "Caso de decisión: comunicar un hallazgo técnico a dirección"
+    ],
+    [
+     "52–60",
+     "Quiz final del curso y cierre"
+    ]
+   ],
+   "pasos": [
+    {
+     "t": "Paso 1 — Reúne todos tus hallazgos",
+     "min": 8,
+     "items": [
+      {
+       "k": "a",
+       "t": "Abre tus notas de las Clases 8, 9, 11, 13, 14, 15, 17, 18 y 19."
+      },
+      {
+       "k": "a",
+       "t": "Haz una lista simple de todos los hallazgos que documentaste (uno por línea): servicio/falla y de qué clase salió."
+      },
+      {
+       "k": "ok",
+       "t": "Una lista de al menos 6 hallazgos distintos cubriendo reconocimiento, explotación y web."
+      }
+     ]
+    },
+    {
+     "t": "Paso 2 — Completa la ficha de cada hallazgo",
+     "min": 15,
+     "items": [
+      {
+       "k": "a",
+       "t": "Para cada hallazgo de tu lista, completa esta ficha:"
+      },
+      {
+       "k": "cmd",
+       "t": "Título:        (claro y específico, ej. \"Credenciales FTP en texto plano\")\nSeveridad:     (crítica / alta / media / baja)\nCausa raíz:    (por qué ocurre)\nEvidencia:     (reproducible y sanitizada, referencia a tu captura)\nImpacto:       (en términos de negocio, no solo técnico)\nRemediación:   (acción concreta)"
+      },
+      {
+       "k": "nota",
+       "t": "Reutiliza lo que ya escribiste en cada clase: aquí solo lo ordenas con este formato."
+      }
+     ]
+    },
+    {
+     "t": "Paso 3 — Prioriza los hallazgos",
+     "min": 5,
+     "items": [
+      {
+       "k": "a",
+       "t": "Ordena tu lista de hallazgos de mayor a menor severidad."
+      },
+      {
+       "k": "ok",
+       "t": "Una lista priorizada: los críticos/altos primero."
+      }
+     ]
+    },
+    {
+     "t": "Paso 4 — Escribe el resumen ejecutivo",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Redacta media página, SIN jerga técnica, dirigida a una dirección no técnica. Debe responder: ¿qué se evaluó?, ¿cuál es el riesgo principal en términos de negocio?, ¿qué se recomienda hacer primero?"
+      },
+      {
+       "k": "nota",
+       "t": "Ejemplo de frase válida: «Un atacante podría acceder a datos de clientes si no se corrige la validación de entradas en el formulario de búsqueda» (NO: «existe una vulnerabilidad de tipo SQLi CWE-89 en el parámetro id»)."
+      }
+     ]
+    },
+    {
+     "t": "Paso 5 — Ensambla el informe completo",
+     "min": 10,
+     "items": [
+      {
+       "k": "a",
+       "t": "Crea un documento con esta estructura estándar, en este orden:"
+      },
+      {
+       "k": "cmd",
+       "t": "1. Resumen ejecutivo\n2. Alcance y metodología (qué se evaluó, cómo, bajo qué autorización — usa tu documento de la Clase 1)\n3. Hallazgos (una ficha por cada uno, del Paso 2, en orden de severidad)\n4. Recomendaciones priorizadas\n5. Conclusión y anexos (capturas, salidas de comandos)"
+      },
+      {
+       "k": "ok",
+       "t": "Un informe de varias páginas, con portada, resumen ejecutivo, hallazgos completos y recomendaciones."
+      },
+      {
+       "k": "nota",
+       "t": "Recuerda: el informe contiene información sensible de tu propio laboratorio; trátalo con la misma confidencialidad que tratarías el de un cliente real."
+      }
+     ]
+    }
+   ],
+   "entrega": [
+    "Informe completo en un solo documento con las 5 secciones.",
+    "Al menos 6 fichas de hallazgo completas, priorizadas por severidad.",
+    "Resumen ejecutivo de media página sin jerga técnica."
+   ],
+   "problemas": [
+    [
+     "Tengo pocos hallazgos documentados",
+     "Revisa tus entregas de clases anteriores; incluso un intento de explotación fallido (Clase 13) es un hallazgo válido."
+    ],
+    [
+     "No sé cómo traducir algo técnico a «negocio»",
+     "Pregúntate: si esto lo explota un atacante real, ¿qué le pasaría a la empresa (dinero, datos de clientes, reputación)?"
+    ]
+   ],
+   "quiz": [
+    {
+     "q": "¿Cuál es el entregable más importante del pentest?",
+     "o": [
+      "El exploit usado",
+      "El informe",
+      "El snapshot de las VMs",
+      "El tiempo invertido"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Para quién es el resumen ejecutivo?",
+     "o": [
+      "Para otros pentesters",
+      "Para dirección / audiencia no técnica",
+      "Para nadie en particular",
+      "Solo para el equipo de TI"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Nombra tres partes de la ficha de un hallazgo:",
+     "o": [
+      "Color, tamaño, fecha",
+      "Severidad, causa raíz, remediación (entre otras)",
+      "Precio, marca, modelo",
+      "Usuario, contraseña, IP"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cómo debe ser la evidencia en el informe?",
+     "o": [
+      "Exagerada y sin pruebas",
+      "Reproducible y sanitizada, sin datos sensibles reales",
+      "Inventada si falta tiempo",
+      "Innecesaria"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es la defensa principal ante SQLi (repaso)?",
+     "o": [
+      "Cambiar el puerto",
+      "Consultas parametrizadas",
+      "Apagar el servidor",
+      "Usar mayúsculas"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué sección explica qué se evaluó, cómo y bajo qué autorización?",
+     "o": [
+      "Resumen ejecutivo",
+      "Alcance y metodología",
+      "Anexos",
+      "Conclusión"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "El resumen ejecutivo debe estar escrito...",
+     "o": [
+      "Con el máximo detalle técnico posible",
+      "En riesgo de negocio, sin tecnicismos",
+      "Solo con capturas de pantalla",
+      "En otro idioma"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "Tienes un hallazgo muy técnico y una reunión con dirección. ¿Cómo lo comunicas?",
+     "o": [
+      "Leyendo el CVE completo en la reunión",
+      "Traduciendo el riesgo a negocio en el resumen, dejando el detalle técnico en hallazgos",
+      "Ignorándolo en la reunión",
+      "Solo mencionando el nombre del exploit"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Qué actitud debe tener la comunicación del informe?",
+     "o": [
+      "Exagerar para impresionar",
+      "Objetiva, confidencial y constructiva",
+      "Buscar culpables",
+      "Minimizar todos los riesgos"
+     ],
+     "k": 1,
+     "e": ""
+    },
+    {
+     "q": "¿Cuál es el objetivo final de todo el curso?",
+     "o": [
+      "Aprender a atacar cualquier sistema",
+      "Reducir el riesgo de forma ética, con autorización y alcance definidos",
+      "Memorizar comandos sin contexto",
+      "Instalar Kali en todas las PCs"
+     ],
+     "k": 1,
+     "e": ""
+    }
+   ]
+  }
+ ]
+}

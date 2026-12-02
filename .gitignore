@@ -1,0 +1,8 @@
+data/progress.json
+data/progress.json.tmp
+node_modules/
+.env
+data/users.json
+data/users.json.tmp
+data/certificates.json
+data/certificates.json.tmp
